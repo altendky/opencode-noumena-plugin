@@ -1,0 +1,179 @@
+# Implementation Plan
+
+This plan covers runtime behavior after the repository scaffold exists.
+
+Implementation should follow the behavior of the canonical `ncode` launcher when
+choosing Noumena defaults, while keeping explicit environment overrides for tests,
+staging, and local smoke checks.
+
+Do not publish until the whole plan is implemented and publishing is explicitly
+revisited. Initial publishing is expected to be a `0.x` release, likely `0.1`,
+after release readiness is complete.
+
+## Phase 0: External Plugin Compatibility Spike
+
+Prove opencode can load this package as an external compiled plugin before
+depending on any runtime behavior.
+
+Acceptance criteria:
+
+- opencode starts with the local plugin path.
+- opencode starts with the packed tarball installed into a temporary project.
+- The tested package `main` and `exports` shape loads the compiled `dist/` entry.
+- The `config` hook can inject a new provider before provider loading.
+- The smoke check proves the external plugin supplied the behavior, not built-in
+  Noumena support in the tested opencode build.
+
+## Phase 1: Provider Defaults
+
+Implement provider metadata injection through the `config` hook.
+
+Acceptance criteria:
+
+- `cfg.provider.noumena` is added when missing.
+- Existing user `provider.noumena` values are preserved.
+- Provider name defaults to `Noumena`.
+- Provider uses the OpenAI-compatible AI SDK provider expected by opencode.
+- Default inference traffic reaches `https://api.noumena.com/v1/...`.
+- `NOUMENA_BASE_URL` overrides the default inference base for tests, staging, and
+  user configuration.
+- `kimi-2.7-coder` is registered with Noumena's API model ID.
+- Kimi defaults match `ncode`: display name `Kimi 2.7 Coder`, API model ID
+  `/data/models/hf/moonshotai__Kimi-K2.7-Code`, aliases where opencode supports
+  them, context/prompt limit `200000`, and max-token limit `256000`.
+- Kimi pricing is omitted or marked unknown until Noumena provides official
+  pricing.
+- `NOUMENA_API_KEY` is listed as the provider env var.
+- Unit tests cover missing config and user override merge behavior.
+- A smoke check verifies the opencode provider base URL shape produces the final
+  request paths Noumena expects.
+
+## Phase 2: Header Helpers
+
+Implement pure helpers for request-header normalization.
+
+Acceptance criteria:
+
+- OAuth helper removes SDK auth headers and sets bearer plus beta headers.
+- API-key helper removes SDK auth headers and sets `x-api-key`.
+- OAuth helper never lets the dummy SDK API key reach Noumena.
+- Header stripping is case-insensitive and handles duplicate auth headers.
+- Unrelated headers are preserved.
+- Helper behavior is explicit about whether input headers are mutated or copied.
+- Request body, signal, and other fetch options are preserved.
+- Header handling works for plain objects, `Headers`, and request init values
+  that opencode or the AI SDK may pass through.
+
+## Phase 3: API-Key Auth Methods
+
+Implement explicit stored API-key authentication before OAuth.
+Keep env-only API-key support as a separate fetch-override path in Phase 6.
+
+Acceptance criteria:
+
+- `opencode auth login --provider noumena` offers a Noumena API-key login method.
+- Stored API-key credentials are saved under provider ID `noumena`.
+- Stored API keys are sent as `x-api-key`, never as bearer tokens.
+- Stored API-key login does not rely on opencode's generic API-key fallback.
+- Stored auth wins when opencode is using stored auth for provider `noumena`.
+- Unit and smoke tests cover the stored API-key path.
+
+## Phase 4: OAuth Methods
+
+Implement browser OAuth, hosted relay/manual OAuth, and paste-code fallback where
+the public Noumena and opencode APIs allow it.
+
+Acceptance criteria:
+
+- OAuth defaults match launched `ncode` behavior.
+- Authorization URL defaults to `https://code.noumena.com/oauth/authorize`.
+- Token exchange defaults to `https://code.noumena.com/oauth/token` and can be
+  overridden with `NOUMENA_ISSUER_BASE_URL`.
+- Client ID defaults to `noumena-code` and can be overridden with
+  `NOUMENA_OAUTH_CLIENT_ID`.
+- Scopes include `org:create_api_key`, `user:profile`, `user:inference`,
+  `user:sessions:ncode`, `user:mcp_servers`, and `user:file_upload`.
+- Authorization URL includes PKCE S256, state, client ID, redirect URI, and
+  scopes.
+- Browser mode binds to an explicit loopback address, not `localhost`.
+- Browser mode prefers IPv4 `127.0.0.1`; if IPv4 is unavailable and IPv6 works,
+  it binds to `::1`.
+- Browser redirect URI exactly matches the bound address family and port:
+  `http://127.0.0.1:<port>/callback` or `http://[::1]:<port>/callback`.
+- Browser mode never binds to `0.0.0.0`, `::`, or an external interface.
+- Browser mode validates returned `state` before accepting the code.
+- Browser mode closes the callback server after success, failure, timeout, or
+  cancellation.
+- Browser mode renders minimal success and failure pages.
+- Tests verify Noumena accepts explicit loopback IP redirect URIs; if it does not,
+  browser OAuth falls back to hosted relay/manual support until the product
+  allowlist changes.
+- Hosted relay/manual mode follows `ncode` behavior if the relay API is usable
+  from the plugin.
+- Paste-code mode is available as a fallback where opencode's auth UI permits it.
+- Token exchange includes the beta header.
+- Tests cover URL construction, IPv4 and IPv6 redirect URI formatting, state
+  validation, callback failure handling, and token exchange request shape.
+
+## Phase 5: Auth Loader
+
+Implement `auth.loader` for stored OAuth and API-key credentials.
+
+Acceptance criteria:
+
+- OAuth credentials return a dummy API key plus fetch override.
+- Expired OAuth credentials refresh before the model request.
+- Refreshed credentials are persisted through opencode's auth client.
+- Refresh uses the refresh-token grant.
+- Refresh preserves the old refresh token if the response omits a new one.
+- Concurrent refresh attempts are coalesced inside a single plugin process.
+- Cross-process refresh races are documented rather than locked in the first
+  implementation.
+- Stored API keys return a fetch override that sends `x-api-key`.
+- Unit tests cover refresh, refresh failure, refresh-token rotation/preservation,
+  persistence failure, concurrency, and request header behavior.
+
+## Phase 6: Env-Only API-Key Fetch Override
+
+Ensure `NOUMENA_API_KEY` works without stored auth even when opencode does not
+call `auth.loader` for env-only credentials.
+
+Acceptance criteria:
+
+- Provider loaded from env sends `x-api-key`, not bearer auth.
+- Env-only auth applies when no stored auth is selected or available.
+- `NOUMENA_BASE_URL` is respected.
+- Tests document why this path is handled outside `auth.loader`.
+- Mocked model-server tests capture outgoing headers without sending real model
+  traffic.
+
+## Phase 7: opencode Smoke Testing
+
+Test the package with a local opencode config.
+
+Acceptance criteria:
+
+- opencode starts with the local plugin path.
+- `opencode auth login --provider noumena` shows Noumena plugin auth methods.
+- Stored API-key login can be exercised without sending real model traffic.
+- `NOUMENA_API_KEY=test opencode models` includes the Noumena provider or reaches
+  the expected point for the installed opencode version.
+- A mocked or non-production base URL can verify outgoing headers without sending
+  real model traffic.
+- Test fixtures include a mock OAuth issuer/token endpoint, mock model endpoint
+  that captures headers, and temporary opencode config/auth storage.
+- Logs, snapshots, and CI output redact tokens and API keys.
+
+## Phase 8: Publish Readiness
+
+Before first npm publish, after explicit approval to publish:
+
+- Confirm the implemented defaults still match actual `ncode` behavior.
+- Determine the minimum supported opencode version.
+- Add `engines.opencode` after compatibility smoke tests prove the range.
+- Add CI tarball install test.
+- Verify opencode can import the installed compiled plugin entry.
+- Update README from planned wording to actual usage.
+- Cut the first changelog entry.
+- Document supported opencode versions, auth modes, known limitations versus
+  first-class opencode provider support, and unknown pricing.
