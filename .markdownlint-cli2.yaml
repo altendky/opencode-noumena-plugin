@@ -1,0 +1,15 @@
+# Markdownlint configuration
+# See: https://github.com/DavidAnson/markdownlint
+
+# This project uses semantic line breaks for prose.
+# Long lines are intentional and should not be wrapped arbitrarily.
+
+gitignore: true
+
+config:
+  MD013: false
+  MD024:
+    siblings_only: true
+  MD036: false
+  MD060:
+    style: "compact"

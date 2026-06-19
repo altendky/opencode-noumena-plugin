@@ -1,0 +1,12 @@
+[settings]
+github_attestations = false
+http_timeout = "120s"
+locked = true
+
+[tools]
+node = "24"
+python = "3.14.5"
+"pipx:pre-commit" = "4.6.0"
+"cargo:mdbook" = "0.5.3"
+"cargo:lychee" = "0.24.0"
+"npm:markdownlint-cli2" = "0.22.1"

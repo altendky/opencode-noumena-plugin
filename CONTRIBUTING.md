@@ -1,18 +1,44 @@
 # Contributing
 
-This repository is currently in planning mode.
+This repository contains the scaffold for the `opencode-noumena-plugin` npm
+package.
 
-Before implementation work, read the project docs under `docs/src/project/`,
-especially the architecture, open questions, and scaffold plan.
+Before runtime implementation work, read the project docs under
+`docs/src/project/`, especially the architecture, open questions, and
+implementation plan.
 
 ## Local Checks
 
-The package scaffold has not been added yet.
-Until then, documentation changes should be reviewed manually for consistency and
-link correctness.
+Install tools and package dependencies:
 
-After the scaffold is added, this file should list the exact `mise`, npm,
-TypeScript, test, and documentation commands used by CI.
+```sh
+mise install --locked
+npm install
+```
+
+Package checks:
+
+```sh
+npm run build
+npm run typecheck
+npm test
+npm pack --dry-run
+```
+
+Documentation checks:
+
+```sh
+mise exec -- mdbook build docs
+mise exec -- mdbook test docs
+```
+
+Repository hook checks:
+
+```sh
+mise exec -- pre-commit run --all-files
+```
+
+Use Node.js 24 through `mise` for the intended local environment.
 
 ## Licensing
 

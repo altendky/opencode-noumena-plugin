@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+.vitest/
+docs/book/
+.lychee-cache/
+.lycheecache
+*.tgz
+.env
+.env.*
+!.env.example
+.DS_Store

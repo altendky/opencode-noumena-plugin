@@ -1,24 +1,24 @@
 # Development
 
-This repository currently contains documentation only.
-The package scaffold is planned separately in
-[the scaffold plan](plans/scaffold.md).
+This repository contains the initial TypeScript npm package scaffold.
+Runtime provider registration, auth methods, and opencode smoke tests are planned
+in [the implementation plan](plans/implementation.md).
 
 ## Tooling Direction
 
 Use `mise` for reproducible local tools.
 
-The expected tool baseline is:
+The tool baseline is:
 
 - Node.js 24.
 - Python and `pre-commit` for repository hooks.
 - `mdbook` for documentation.
 - `lychee` and `markdownlint-cli2` for Markdown checks.
-- TypeScript and Vitest after the npm package scaffold is added.
+- TypeScript and Vitest for package build and tests.
 
 ## Local Documentation Checks
 
-After the scaffold adds `mise.toml`, expected documentation commands are:
+Documentation commands:
 
 ```sh
 mise install --locked
@@ -26,11 +26,9 @@ mise exec -- mdbook build docs
 mise exec -- mdbook test docs
 ```
 
-Until then, review Markdown manually.
-
 ## Package Checks
 
-After the TypeScript scaffold is added, expected local package checks are:
+Package commands:
 
 ```sh
 npm install

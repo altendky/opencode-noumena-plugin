@@ -13,11 +13,14 @@ authentication methods, and normalize request headers for Noumena's API contract
 
 ## Status
 
-Planning and documentation first.
-No package or runtime plugin has been added yet.
+Package scaffold is in place.
+The repository now contains a TypeScript-authored npm package that builds to
+compiled ESM JavaScript under `dist/`.
 
-The first implementation target is a TypeScript-authored npm package named
-`opencode-noumena-plugin` that publishes compiled ESM JavaScript.
+Runtime provider registration, opencode authentication methods, and opencode
+smoke tests are still pending implementation.
+The current package exports a minimal plugin entry plus initial pure helpers for
+Noumena defaults and request-header normalization.
 
 ## Intended Use
 
