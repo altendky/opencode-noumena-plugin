@@ -12,7 +12,6 @@ retry_wait_time = 2
 insecure = false
 method = "get"
 extensions = ["md"]
-include_fragments = true
 include_mail = false
 exclude_all_private = true
 

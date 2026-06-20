@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -12,6 +12,7 @@ const packageName = "opencode-noumena-plugin";
 const modelID = "noumena/kimi-2.7-coder";
 const apiModelID = "/data/models/hf/moonshotai__Kimi-K2.7-Code";
 const apiKeyAuthMethodLabel = "Noumena API key";
+const apiKeyAuthSmokeKey = "opencode-noumena-smoke-api-key";
 const smokeBaseURL = "https://phase0-smoke.example.invalid/v1";
 
 function stripAnsi(value) {
@@ -22,7 +23,8 @@ function redact(value) {
   return stripAnsi(value)
     .replace(/(authorization:\s*bearer\s+)[^\s]+/gi, "$1<redacted>")
     .replace(/(x-api-key:\s*)[^\s]+/gi, "$1<redacted>")
-    .replace(/(NOUMENA_API_KEY=)[^\s]+/g, "$1<redacted>");
+    .replace(/(NOUMENA_API_KEY=)[^\s]+/g, "$1<redacted>")
+    .replaceAll(apiKeyAuthSmokeKey, "<redacted>");
 }
 
 function assert(condition, message) {
@@ -90,14 +92,18 @@ function parseVerboseModel(stdout) {
   return JSON.parse(clean.slice(start));
 }
 
-function assertNoPluginErrors(result) {
-  const logs = stripAnsi(result.stderr);
+function assertNoPluginErrorsInOutput(output) {
+  const logs = stripAnsi(output);
   assert(
     !/Failed to (?:install|load) plugin|failed to load plugin|plugin config hook failed/.test(
       logs,
     ),
     `Unexpected plugin loader error:\n${logs}`,
   );
+}
+
+function assertNoPluginErrors(result) {
+  assertNoPluginErrorsInOutput(result.stderr);
 }
 
 function hasInjectedNoumenaConfig(config, baseURL) {
@@ -204,6 +210,44 @@ function assertNoumenaApiKeyAuthPrompt(result) {
   );
 }
 
+function assertNoumenaApiKeyAuthPersistence(result) {
+  assertNoPluginErrorsInOutput(result.serverOutput);
+  assert(
+    result.setStatus === 200 && result.setBody === "true",
+    [
+      "Expected public auth storage endpoint to persist the Noumena API key.",
+      `status: ${result.setStatus}`,
+      `body: ${redact(result.setBody)}`,
+    ].join("\n"),
+  );
+  assert(
+    result.providerStatus === 200,
+    `Expected provider list to succeed after storing auth, got ${result.providerStatus}`,
+  );
+  assert(
+    result.authMethods?.noumena?.some(
+      (method) =>
+        method.type === "api" && method.label === apiKeyAuthMethodLabel,
+    ),
+    "Expected public provider auth methods to include the Noumena API-key method",
+  );
+  assert(
+    result.providers.connected?.includes("noumena"),
+    "Expected stored Noumena auth to mark the provider connected",
+  );
+
+  const provider = result.providers.all?.find((item) => item.id === "noumena");
+  assert(provider, "Expected provider list to include noumena");
+  assert(
+    provider.key === apiKeyAuthSmokeKey,
+    "Expected provider list to expose the stored smoke credential marker",
+  );
+  assert(
+    provider.models?.["kimi-2.7-coder"]?.api?.url === smokeBaseURL,
+    `Expected stored-auth provider list to use ${smokeBaseURL}`,
+  );
+}
+
 function minimalEnv(home, extra = {}) {
   return {
     PATH: process.env.PATH ?? "",
@@ -267,6 +311,122 @@ async function opencodeAuthLoginApiKeyMethod(
     extraEnv,
     10_000,
   );
+}
+
+async function opencodeAuthStoreApiKey(
+  sessionRoot,
+  name,
+  configContent,
+  extraEnv = {},
+) {
+  const root = path.join(sessionRoot, name);
+  const home = path.join(root, "home");
+  const project = path.join(root, "project");
+  await mkdir(home, { recursive: true });
+  await mkdir(project, { recursive: true });
+
+  const env = minimalEnv(home, {
+    OPENCODE_CONFIG_CONTENT: JSON.stringify(configContent),
+    npm_config_cache: path.join(sessionRoot, "npm-cache"),
+    ...extraEnv,
+  });
+  // OPENCODE_AUTH_CONTENT is useful for read-only CLI checks, but it shadows
+  // disk auth storage. Omit it here so PUT /auth/noumena writes temp auth.json.
+  delete env.OPENCODE_AUTH_CONTENT;
+
+  const args = [
+    "serve",
+    "--hostname",
+    "127.0.0.1",
+    "--port",
+    "0",
+    "--print-logs",
+    "--log-level",
+    "DEBUG",
+  ];
+  const command = ["opencode", ...args].join(" ");
+  const proc = spawn("opencode", args, {
+    cwd: project,
+    env,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let output = "";
+  let settled = false;
+
+  const rejectStartup = (reject, message) => {
+    if (settled) return;
+    settled = true;
+    proc.kill("SIGTERM");
+    reject(
+      new Error(
+        [message, `Command: ${command}`, redact(output)]
+          .filter(Boolean)
+          .join("\n"),
+      ),
+    );
+  };
+
+  const serverURL = await new Promise((resolve, reject) => {
+    const timeout = setTimeout(
+      () => rejectStartup(reject, "Timed out waiting for opencode server"),
+      15_000,
+    );
+    const onData = (chunk) => {
+      output += chunk.toString();
+      if (settled) return;
+      const match = output.match(
+        /opencode server listening on\s+(https?:\/\/[^\s]+)/,
+      );
+      if (!match) return;
+
+      settled = true;
+      clearTimeout(timeout);
+      resolve(match[1]);
+    };
+
+    proc.stdout.on("data", onData);
+    proc.stderr.on("data", onData);
+    proc.once("error", (error) => {
+      clearTimeout(timeout);
+      rejectStartup(reject, `Failed to start opencode server: ${error.message}`);
+    });
+    proc.once("exit", (status, signal) => {
+      clearTimeout(timeout);
+      rejectStartup(
+        reject,
+        `opencode server exited before listening: ${status ?? signal}`,
+      );
+    });
+  });
+
+  try {
+    const authResponse = await fetch(`${serverURL}/provider/auth`);
+    const authMethods = await authResponse.json();
+    assert(
+      authResponse.status === 200,
+      `Expected provider auth methods to load, got ${authResponse.status}`,
+    );
+
+    const setResponse = await fetch(`${serverURL}/auth/noumena`, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ type: "api", key: apiKeyAuthSmokeKey }),
+    });
+    const setBody = await setResponse.text();
+    const providerResponse = await fetch(`${serverURL}/provider`);
+    const providers = await providerResponse.json();
+
+    return {
+      authMethods,
+      providerStatus: providerResponse.status,
+      providers,
+      serverOutput: output,
+      setBody,
+      setStatus: setResponse.status,
+    };
+  } finally {
+    proc.kill("SIGTERM");
+  }
 }
 
 async function opencodeCommand(
@@ -466,6 +626,13 @@ async function main() {
     await opencodeAuthLoginApiKeyMethod(
       sessionRoot,
       "local-plugin-api-key-auth",
+      { ...smokeConfig, plugin: [repoRoot] },
+    ),
+  );
+  assertNoumenaApiKeyAuthPersistence(
+    await opencodeAuthStoreApiKey(
+      sessionRoot,
+      "local-plugin-api-key-auth-persistence",
       { ...smokeConfig, plugin: [repoRoot] },
     ),
   );

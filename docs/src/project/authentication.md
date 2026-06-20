@@ -41,6 +41,14 @@ a Noumena API key under provider ID `noumena`.
 
 Stored API keys should be sent to Noumena as `x-api-key`, not as bearer tokens.
 
+Non-interactive smoke tests should use opencode's public `PUT /auth/noumena`
+server endpoint with an isolated temporary auth store. The current
+`opencode auth login` CLI exposes `--provider` and `--method`, but not a flag or
+stdin contract for supplying the API key. Plugin API-key methods also
+intentionally keep opencode's built-in password prompt because the optional
+API-method `authorize` callback receives custom prompt inputs, not the password
+value entered at that prompt.
+
 ## Environment Variables
 
 The planned environment variables are:
