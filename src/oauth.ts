@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { createServer, type RequestListener, type Server } from "node:http";
 
 import {
   DEFAULT_NOUMENA_OAUTH_CLIENT_ID,
@@ -15,6 +16,8 @@ import type { Environment } from "./provider.js";
 const NOUMENA_OAUTH_PKCE_METHOD = "S256";
 const NOUMENA_OAUTH_RANDOM_BYTE_LENGTH = 32;
 const NOUMENA_OAUTH_CALLBACK_PATH = "/callback";
+const NOUMENA_OAUTH_CALLBACK_TIMEOUT_MS = 5 * 60 * 1000;
+const NOUMENA_OAUTH_CALLBACK_ADDRESSES = ["127.0.0.1", "::1"] as const;
 
 export interface NoumenaOAuthDefaults {
   authorizationUrl: string;
@@ -56,7 +59,9 @@ export type NoumenaOAuthCallbackResult =
         | "missing_state"
         | "state_mismatch"
         | "oauth_error"
-        | "missing_code";
+        | "missing_code"
+        | "timeout"
+        | "cancelled";
       state?: string;
       error?: string;
       errorDescription?: string;
@@ -73,6 +78,21 @@ export interface NoumenaTokenExchangeRequest {
   url: string;
   init: RequestInit;
   body: URLSearchParams;
+}
+
+export interface NoumenaOAuthCallbackServerOptions {
+  state: string;
+  address?: NoumenaLoopbackAddress;
+  timeoutMs?: number;
+  signal?: AbortSignal;
+}
+
+export interface NoumenaOAuthCallbackServer {
+  address: NoumenaLoopbackAddress;
+  port: number;
+  redirectURI: string;
+  result: Promise<NoumenaOAuthCallbackResult>;
+  close(): Promise<void>;
 }
 
 function cleanBaseURL(value: string): string {
@@ -181,11 +201,20 @@ function assertSafeLoopbackPort(port: number): void {
   }
 }
 
+function assertSafeLoopbackAddress(
+  address: string,
+): asserts address is NoumenaLoopbackAddress {
+  if (address !== "127.0.0.1" && address !== "::1") {
+    throw new Error(`Unsupported Noumena OAuth loopback address: ${address}`);
+  }
+}
+
 export function formatNoumenaLoopbackRedirectURI(
   address: string,
   port: number,
 ): string {
   assertSafeLoopbackPort(port);
+  assertSafeLoopbackAddress(address);
 
   if (address === "127.0.0.1") {
     return `http://127.0.0.1:${port}${NOUMENA_OAUTH_CALLBACK_PATH}`;
@@ -241,6 +270,216 @@ export function parseNoumenaOAuthCallback(
   }
 
   return { type: "success", code, state: returnedState };
+}
+
+function htmlNoumenaOAuthCallbackPage(
+  result: NoumenaOAuthCallbackResult,
+): string {
+  const successful = result.type === "success";
+  const title = successful
+    ? "Noumena authentication complete"
+    : "Noumena authentication failed";
+  const detail = successful
+    ? "You can return to opencode."
+    : `Reason: ${result.reason.replaceAll("_", " ")}.`;
+
+  return [
+    "<!doctype html>",
+    '<html lang="en">',
+    "<head>",
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<title>${title}</title>`,
+    "</head>",
+    "<body>",
+    `<h1>${title}</h1>`,
+    `<p>${detail}</p>`,
+    "</body>",
+    "</html>",
+  ].join("\n");
+}
+
+function listenNoumenaOAuthCallbackServer(
+  server: Server,
+  address: NoumenaLoopbackAddress,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const cleanup = () => {
+      server.off("error", onError);
+      server.off("listening", onListening);
+    };
+    const onError = (error: Error) => {
+      cleanup();
+      reject(error);
+    };
+    const onListening = () => {
+      cleanup();
+      resolve();
+    };
+
+    server.once("error", onError);
+    server.once("listening", onListening);
+    server.listen(0, address);
+  });
+}
+
+function closeNoumenaOAuthCallbackServer(server: Server): Promise<void> {
+  if (!server.listening) {
+    return Promise.resolve();
+  }
+
+  return new Promise((resolve, reject) => {
+    server.close((error) => {
+      if (error) {
+        reject(error);
+        return;
+      }
+
+      resolve();
+    });
+    server.closeAllConnections();
+  });
+}
+
+function getNoumenaOAuthCallbackServerPort(server: Server): number {
+  const address = server.address();
+
+  if (!address || typeof address === "string") {
+    throw new Error("Noumena OAuth callback server did not bind a TCP port");
+  }
+
+  return address.port;
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+export async function startNoumenaOAuthCallbackServer(
+  options: NoumenaOAuthCallbackServerOptions,
+): Promise<NoumenaOAuthCallbackServer> {
+  let server: Server | undefined;
+  let redirectURI = "";
+  let closePromise: Promise<void> | undefined;
+  let settled = false;
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  let resolveResult: (result: NoumenaOAuthCallbackResult) => void = () => {};
+  const result = new Promise<NoumenaOAuthCallbackResult>((resolve) => {
+    resolveResult = resolve;
+  });
+
+  function closeBoundServer(): Promise<void> {
+    if (!server) {
+      return Promise.resolve();
+    }
+
+    closePromise ??= closeNoumenaOAuthCallbackServer(server);
+    return closePromise;
+  }
+
+  function onAbort(): void {
+    settle({ type: "error", reason: "cancelled" });
+  }
+
+  function cleanup(): void {
+    if (timeout) {
+      clearTimeout(timeout);
+      timeout = undefined;
+    }
+    options.signal?.removeEventListener("abort", onAbort);
+  }
+
+  function settle(callbackResult: NoumenaOAuthCallbackResult): void {
+    if (settled) {
+      return;
+    }
+
+    settled = true;
+    cleanup();
+    void closeBoundServer()
+      .catch(() => undefined)
+      .then(() => resolveResult(callbackResult));
+  }
+
+  const handler: RequestListener = (request, response) => {
+    const callbackURL = new URL(request.url ?? "/", redirectURI);
+
+    if (callbackURL.pathname !== NOUMENA_OAUTH_CALLBACK_PATH) {
+      response.writeHead(404, {
+        "cache-control": "no-store",
+        connection: "close",
+        "content-type": "text/plain; charset=utf-8",
+      });
+      response.end("Not found");
+      return;
+    }
+
+    const callbackResult = parseNoumenaOAuthCallback(
+      callbackURL,
+      options.state,
+    );
+    response.writeHead(callbackResult.type === "success" ? 200 : 400, {
+      "cache-control": "no-store",
+      connection: "close",
+      "content-type": "text/html; charset=utf-8",
+    });
+    response.end(htmlNoumenaOAuthCallbackPage(callbackResult), () => {
+      settle(callbackResult);
+    });
+  };
+  const addresses = options.address
+    ? [options.address]
+    : NOUMENA_OAUTH_CALLBACK_ADDRESSES;
+  let lastError: unknown;
+
+  for (const address of addresses) {
+    assertSafeLoopbackAddress(address);
+    const candidate = createServer(handler);
+
+    try {
+      await listenNoumenaOAuthCallbackServer(candidate, address);
+      const port = getNoumenaOAuthCallbackServerPort(candidate);
+      server = candidate;
+      redirectURI = formatNoumenaLoopbackRedirectURI(address, port);
+
+      timeout = setTimeout(
+        () => settle({ type: "error", reason: "timeout" }),
+        options.timeoutMs ?? NOUMENA_OAUTH_CALLBACK_TIMEOUT_MS,
+      );
+      timeout.unref?.();
+
+      if (options.signal?.aborted) {
+        settle({ type: "error", reason: "cancelled" });
+      } else {
+        options.signal?.addEventListener("abort", onAbort, { once: true });
+      }
+
+      return {
+        address,
+        port,
+        redirectURI,
+        result,
+        close: async () => {
+          if (!settled) {
+            settle({ type: "error", reason: "cancelled" });
+          }
+          await result;
+        },
+      };
+    } catch (error) {
+      lastError = error;
+      await closeNoumenaOAuthCallbackServer(candidate).catch(() => undefined);
+    }
+  }
+
+  throw new Error(
+    [
+      "Unable to bind Noumena OAuth callback server to an explicit loopback address",
+      lastError ? errorMessage(lastError) : undefined,
+    ]
+      .filter(Boolean)
+      .join(": "),
+  );
 }
 
 export function createNoumenaTokenExchangeRequest(

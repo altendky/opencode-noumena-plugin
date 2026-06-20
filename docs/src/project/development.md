@@ -38,8 +38,8 @@ npm test
 npm pack --dry-run
 ```
 
-The first implementation should keep unit tests focused on pure helpers and
-plugin hook outputs.
+The first implementation should keep unit tests focused on deterministic helpers,
+local-only callback-server behavior, and plugin hook outputs.
 opencode smoke tests should prove local-path loading, packed-tarball loading, and
 header behavior against mocked endpoints before publish.
 

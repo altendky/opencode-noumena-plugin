@@ -19,10 +19,18 @@ The planned flow is:
 6. Exchange the code for access and refresh tokens.
 7. Store the OAuth credential through opencode's auth client.
 
-The current implementation only includes pure helpers for steps 1 through 4 and
-for parsing the callback and constructing the token-exchange request. It does not
-yet start a callback server, open a browser, exchange tokens, or persist OAuth
+The current implementation includes pure helpers for steps 1 through 4, callback
+parsing, token-exchange request construction, and a local loopback callback
+server helper that validates state, renders minimal success/failure pages, and
+cleans up after success, failure, timeout, or cancellation. It does not yet wire
+an opencode auth method, open a browser, exchange tokens, or persist OAuth
 credentials.
+
+The public `@opencode-ai/plugin` types expose OAuth auth methods with `auto` and
+`code` callbacks. Full login wiring still needs a smoke check that current
+opencode external-plugin auth login invokes those callbacks at the expected
+point, handles cancellation and timeout behavior acceptably, and persists
+returned OAuth credentials under provider ID `noumena` without private core APIs.
 
 The callback server must not bind to or generate redirect URLs containing
 `localhost`.

@@ -1,3 +1,5 @@
+import { connect, type Socket } from "node:net";
+
 import { describe, expect, it } from "vitest";
 import { NOUMENA_OAUTH_SCOPES } from "../src/config.js";
 import {
@@ -10,7 +12,51 @@ import {
   formatNoumenaLoopbackRedirectURI,
   parseNoumenaOAuthCallback,
   selectNoumenaLoopbackAddress,
+  startNoumenaOAuthCallbackServer,
 } from "../src/oauth.js";
+
+async function expectLoopbackServerClosed(url: string): Promise<void> {
+  await expect(fetch(url)).rejects.toThrow();
+}
+
+function openSocket(port: number): Promise<Socket> {
+  return new Promise((resolve, reject) => {
+    const socket = connect(port, "127.0.0.1");
+    const onError = (error: Error) => {
+      socket.destroy();
+      reject(error);
+    };
+
+    socket.once("error", onError);
+    socket.once("connect", () => {
+      socket.off("error", onError);
+      resolve(socket);
+    });
+  });
+}
+
+async function withTestTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+): Promise<T> {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<T>((_, reject) => {
+        timeout = setTimeout(
+          () => reject(new Error(`Timed out after ${timeoutMs}ms`)),
+          timeoutMs,
+        );
+      }),
+    ]);
+  } finally {
+    if (timeout) {
+      clearTimeout(timeout);
+    }
+  }
+}
 
 describe("Noumena OAuth defaults", () => {
   it("matches the planned ncode OAuth endpoints and client", () => {
@@ -98,7 +144,7 @@ describe("Noumena OAuth defaults", () => {
     );
   });
 
-  it("rejects unsafe loopback bindings before a callback server is started", () => {
+  it("rejects unsafe loopback bindings before a callback server is started", async () => {
     expect(() => selectNoumenaLoopbackAddress({ ipv4: false, ipv6: false })).toThrow(
       /No explicit loopback address/,
     );
@@ -111,6 +157,12 @@ describe("Noumena OAuth defaults", () => {
     expect(() => formatNoumenaLoopbackRedirectURI("127.0.0.1", 0)).toThrow(
       /Invalid Noumena OAuth loopback port/,
     );
+    await expect(
+      startNoumenaOAuthCallbackServer({
+        address: "0.0.0.0" as never,
+        state: "expected",
+      }),
+    ).rejects.toThrow(/Unsupported Noumena OAuth loopback address/);
   });
 
   it("validates callback state before accepting an authorization code", () => {
@@ -182,5 +234,133 @@ describe("Noumena OAuth defaults", () => {
     expect(request.body.get("client_id")).toBe("noumena-code");
     expect(request.body.get("code_verifier")).toBe("pkce-verifier");
     expect(request.body.has("refresh_token")).toBe(false);
+  });
+});
+
+describe("Noumena OAuth callback server", () => {
+  it("validates callback state, renders success, and closes after success", async () => {
+    const server = await startNoumenaOAuthCallbackServer({
+      address: "127.0.0.1",
+      state: "expected-state",
+      timeoutMs: 10_000,
+    });
+
+    try {
+      expect(server.address).toBe("127.0.0.1");
+      expect(server.redirectURI).toBe(
+        `http://127.0.0.1:${server.port}/callback`,
+      );
+
+      const response = await fetch(
+        `${server.redirectURI}?code=authorization-code&state=expected-state`,
+      );
+      const body = await response.text();
+
+      expect(response.status).toBe(200);
+      expect(body).toContain("Noumena authentication complete");
+      expect(body).toContain("You can return to opencode.");
+      expect(body).not.toContain("authorization-code");
+      expect(await server.result).toEqual({
+        type: "success",
+        code: "authorization-code",
+        state: "expected-state",
+      });
+      await expectLoopbackServerClosed(server.redirectURI);
+    } finally {
+      await server.close();
+    }
+  });
+
+  it("renders failure and closes after callback state mismatch", async () => {
+    const server = await startNoumenaOAuthCallbackServer({
+      address: "127.0.0.1",
+      state: "expected-state",
+      timeoutMs: 10_000,
+    });
+
+    try {
+      const response = await fetch(
+        `${server.redirectURI}?code=authorization-code&state=attacker-state`,
+      );
+      const body = await response.text();
+
+      expect(response.status).toBe(400);
+      expect(body).toContain("Noumena authentication failed");
+      expect(body).toContain("Reason: state mismatch.");
+      expect(body).not.toContain("authorization-code");
+      expect(body).not.toContain("attacker-state");
+      expect(await server.result).toEqual({
+        type: "error",
+        reason: "state_mismatch",
+        state: "attacker-state",
+      });
+      await expectLoopbackServerClosed(server.redirectURI);
+    } finally {
+      await server.close();
+    }
+  });
+
+  it("closes the callback server after timeout", async () => {
+    const server = await startNoumenaOAuthCallbackServer({
+      address: "127.0.0.1",
+      state: "expected-state",
+      timeoutMs: 5,
+    });
+
+    try {
+      expect(await server.result).toEqual({
+        type: "error",
+        reason: "timeout",
+      });
+      await expectLoopbackServerClosed(server.redirectURI);
+    } finally {
+      await server.close();
+    }
+  });
+
+  it("closes active callback-server connections after timeout", async () => {
+    const server = await startNoumenaOAuthCallbackServer({
+      address: "127.0.0.1",
+      state: "expected-state",
+      timeoutMs: 5,
+    });
+    const socket = await openSocket(server.port);
+    const socketClosed = new Promise<void>((resolve) => {
+      socket.once("close", () => resolve());
+    });
+
+    try {
+      expect(await withTestTimeout(server.result, 1_000)).toEqual({
+        type: "error",
+        reason: "timeout",
+      });
+      await withTestTimeout(socketClosed, 1_000);
+      await expectLoopbackServerClosed(server.redirectURI);
+    } finally {
+      socket.destroy();
+      await server.close();
+    }
+  });
+
+  it("closes the callback server after cancellation", async () => {
+    const controller = new AbortController();
+    const server = await startNoumenaOAuthCallbackServer({
+      address: "127.0.0.1",
+      signal: controller.signal,
+      state: "expected-state",
+      timeoutMs: 10_000,
+    });
+
+    try {
+      controller.abort();
+
+      expect(await server.result).toEqual({
+        type: "error",
+        reason: "cancelled",
+      });
+      await expectLoopbackServerClosed(server.redirectURI);
+    } finally {
+      await server.close();
+    }
   });
 });
