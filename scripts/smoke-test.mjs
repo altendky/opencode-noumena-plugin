@@ -11,6 +11,7 @@ const repoRoot = path.resolve(
 const packageName = "opencode-noumena-plugin";
 const modelID = "noumena/kimi-2.7-coder";
 const apiModelID = "/data/models/hf/moonshotai__Kimi-K2.7-Code";
+const apiKeyAuthMethodLabel = "Noumena API key";
 const smokeBaseURL = "https://phase0-smoke.example.invalid/v1";
 
 function stripAnsi(value) {
@@ -56,6 +57,7 @@ function run(command, args, options) {
   return {
     command: [command, ...args].join(" "),
     status: result.status,
+    signal: result.signal,
     stdout: result.stdout ?? "",
     stderr: result.stderr ?? "",
     error: result.error,
@@ -71,6 +73,7 @@ function expectSuccess(result) {
     [
       `Command failed: ${result.command}`,
       `status: ${result.status ?? "none"}`,
+      result.signal ? `signal: ${result.signal}` : undefined,
       result.error ? `error: ${result.error.message}` : undefined,
       redact(result.stdout),
       redact(result.stderr),
@@ -169,6 +172,38 @@ function assertNoumenaModel(result, baseURL) {
   assert(model.limit?.output === 256_000, "Unexpected output limit");
 }
 
+function hasNoumenaApiKeyAuthPrompt(result) {
+  const output = stripAnsi(result.stdout + result.stderr);
+
+  return (
+    output.includes("Add credential") && output.includes("Enter your API key")
+  );
+}
+
+function assertNoumenaApiKeyAuthPrompt(result) {
+  assertNoPluginErrors(result);
+  assert(
+    result.status !== 0 || result.error?.code === "ETIMEDOUT",
+    [
+      "Expected auth login to stop before storing a credential.",
+      "The smoke test intentionally does not enter an API key after the prompt is exposed.",
+      `status: ${result.status ?? "none"}`,
+      result.signal ? `signal: ${result.signal}` : undefined,
+      result.error ? `error: ${result.error.message}` : undefined,
+      redact(result.stdout),
+      redact(result.stderr),
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  );
+  assert(
+    hasNoumenaApiKeyAuthPrompt(result),
+    `Expected auth login to expose the API-key credential prompt:\n${redact(
+      stripAnsi(result.stdout + result.stderr),
+    )}`,
+  );
+}
+
 function minimalEnv(home, extra = {}) {
   return {
     PATH: process.env.PATH ?? "",
@@ -211,12 +246,36 @@ async function opencodeDebugConfig(sessionRoot, name, configContent, extraEnv = 
   );
 }
 
+async function opencodeAuthLoginApiKeyMethod(
+  sessionRoot,
+  name,
+  configContent,
+  extraEnv = {},
+) {
+  return opencodeCommand(
+    sessionRoot,
+    name,
+    [
+      "auth",
+      "login",
+      "--provider",
+      "noumena",
+      "--method",
+      apiKeyAuthMethodLabel,
+    ],
+    configContent,
+    extraEnv,
+    10_000,
+  );
+}
+
 async function opencodeCommand(
   sessionRoot,
   name,
   args,
   configContent,
   extraEnv = {},
+  timeout,
 ) {
   const root = path.join(sessionRoot, name);
   const home = path.join(root, "home");
@@ -234,6 +293,7 @@ async function opencodeCommand(
         npm_config_cache: path.join(sessionRoot, "npm-cache"),
         ...extraEnv,
       }),
+      timeout,
     },
   );
 }
@@ -383,6 +443,12 @@ async function main() {
     smokeConfig,
   );
   assertNoInjectedNoumenaConfig(withoutPluginDebugConfig, smokeBaseURL);
+  const withoutPluginAuth = await opencodeAuthLoginApiKeyMethod(
+    sessionRoot,
+    "without-plugin-api-key-auth",
+    smokeConfig,
+  );
+  const builtInApiKeyAuth = hasNoumenaApiKeyAuthPrompt(withoutPluginAuth);
 
   const withLocalPlugin = await opencodeModels(
     sessionRoot,
@@ -396,6 +462,13 @@ async function main() {
   );
   assertNoumenaConfig(localDebugConfig, repoRoot, smokeBaseURL);
   assertNoumenaModel(withLocalPlugin, smokeBaseURL);
+  assertNoumenaApiKeyAuthPrompt(
+    await opencodeAuthLoginApiKeyMethod(
+      sessionRoot,
+      "local-plugin-api-key-auth",
+      { ...smokeConfig, plugin: [repoRoot] },
+    ),
+  );
 
   const tarballPath = await packPackage(sessionRoot);
   await assertTarballInstall(sessionRoot, tarballPath);
@@ -424,6 +497,15 @@ async function main() {
   } else {
     console.log(
       "Verified noumena is absent without the plugin and present with local and packed external plugin loading.",
+    );
+  }
+  if (builtInApiKeyAuth) {
+    console.log(
+      "Detected built-in noumena API-key auth support; local-plugin auth smoke still verified the API-key prompt with the plugin configured.",
+    );
+  } else {
+    console.log(
+      "Verified noumena API-key auth prompt is absent without the plugin and present with local plugin loading.",
     );
   }
   console.log(`Smoke artifacts: ${sessionRoot}`);
