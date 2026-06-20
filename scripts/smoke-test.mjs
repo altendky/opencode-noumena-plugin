@@ -1,0 +1,432 @@
+import { spawnSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const repoRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "..",
+);
+const packageName = "opencode-noumena-plugin";
+const modelID = "noumena/kimi-2.7-coder";
+const apiModelID = "/data/models/hf/moonshotai__Kimi-K2.7-Code";
+const smokeBaseURL = "https://phase0-smoke.example.invalid/v1";
+
+function stripAnsi(value) {
+  return value.replace(/\u001B\[[0-9;]*m/g, "");
+}
+
+function redact(value) {
+  return stripAnsi(value)
+    .replace(/(authorization:\s*bearer\s+)[^\s]+/gi, "$1<redacted>")
+    .replace(/(x-api-key:\s*)[^\s]+/gi, "$1<redacted>")
+    .replace(/(NOUMENA_API_KEY=)[^\s]+/g, "$1<redacted>");
+}
+
+function assert(condition, message) {
+  if (!condition) {
+    throw new Error(message);
+  }
+}
+
+async function makeSessionRoot() {
+  if (process.env.OPENCODE_NOUMENA_SMOKE_ROOT) {
+    const root = path.resolve(process.env.OPENCODE_NOUMENA_SMOKE_ROOT);
+    await mkdir(root, { recursive: true });
+    return root;
+  }
+
+  const agentsRoot = path.join(process.env.TMPDIR ?? "/tmp", "agents");
+  await mkdir(agentsRoot, { recursive: true });
+  const root = path.join(agentsRoot, `opencode-noumena-${randomUUID()}`);
+  await mkdir(root, { recursive: true });
+  return root;
+}
+
+function run(command, args, options) {
+  const result = spawnSync(command, args, {
+    cwd: options.cwd,
+    env: options.env,
+    encoding: "utf8",
+    maxBuffer: 10 * 1024 * 1024,
+    timeout: options.timeout ?? 120_000,
+  });
+
+  return {
+    command: [command, ...args].join(" "),
+    status: result.status,
+    stdout: result.stdout ?? "",
+    stderr: result.stderr ?? "",
+    error: result.error,
+  };
+}
+
+function expectSuccess(result) {
+  if (result.status === 0 && !result.error) {
+    return;
+  }
+
+  throw new Error(
+    [
+      `Command failed: ${result.command}`,
+      `status: ${result.status ?? "none"}`,
+      result.error ? `error: ${result.error.message}` : undefined,
+      redact(result.stdout),
+      redact(result.stderr),
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  );
+}
+
+function parseVerboseModel(stdout) {
+  const clean = stripAnsi(stdout);
+  const start = clean.indexOf("{");
+  assert(start >= 0, `Expected verbose model JSON in output:\n${clean}`);
+  return JSON.parse(clean.slice(start));
+}
+
+function assertNoPluginErrors(result) {
+  const logs = stripAnsi(result.stderr);
+  assert(
+    !/Failed to (?:install|load) plugin|failed to load plugin|plugin config hook failed/.test(
+      logs,
+    ),
+    `Unexpected plugin loader error:\n${logs}`,
+  );
+}
+
+function hasInjectedNoumenaConfig(config, baseURL) {
+  const provider = config.provider?.noumena;
+
+  return Boolean(
+    provider?.id === "noumena" &&
+      provider.name === "Noumena" &&
+      provider.api === baseURL &&
+      provider.options?.baseURL === baseURL &&
+      provider.models?.["kimi-2.7-coder"]?.id === apiModelID,
+  );
+}
+
+function assertNoumenaConfig(result, pluginSpec, baseURL) {
+  expectSuccess(result);
+  assertNoPluginErrors(result);
+  const config = JSON.parse(stripAnsi(result.stdout));
+  const provider = config.provider?.noumena;
+
+  assert(provider, "debug config did not include provider.noumena");
+  assert(provider.id === "noumena", "debug config has unexpected provider id");
+  assert(provider.name === "Noumena", "debug config has unexpected provider name");
+  assert(provider.api === baseURL, `Expected debug config api to be ${baseURL}`);
+  assert(
+    provider.options?.baseURL === baseURL,
+    `Expected debug config options.baseURL to be ${baseURL}`,
+  );
+  assert(
+    provider.models?.["kimi-2.7-coder"]?.id === apiModelID,
+    "debug config did not include the Kimi API model id",
+  );
+  assert(
+    hasInjectedNoumenaConfig(config, baseURL),
+    "debug config did not include the expected injected Noumena provider shape",
+  );
+  assert(
+    config.plugin_origins?.some((origin) => origin.spec === pluginSpec),
+    `debug config did not record plugin origin ${pluginSpec}`,
+  );
+}
+
+function assertNoInjectedNoumenaConfig(result, baseURL) {
+  expectSuccess(result);
+  const config = JSON.parse(stripAnsi(result.stdout));
+
+  assert(
+    !hasInjectedNoumenaConfig(config, baseURL),
+    "debug config already contains the injected Noumena provider shape without the external plugin",
+  );
+}
+
+function assertNoumenaModel(result, baseURL) {
+  expectSuccess(result);
+  assertNoPluginErrors(result);
+  const output = stripAnsi(result.stdout);
+  assert(
+    output.includes(modelID),
+    `Expected ${modelID} in opencode output:\n${output}`,
+  );
+
+  const model = parseVerboseModel(result.stdout);
+  assert(model.id === "kimi-2.7-coder", "Unexpected model id");
+  assert(model.providerID === "noumena", "Unexpected provider id");
+  assert(model.api?.id === apiModelID, "Unexpected API model id");
+  assert(
+    model.api?.npm === "@ai-sdk/openai-compatible",
+    "Unexpected provider npm package",
+  );
+  assert(model.api?.url === baseURL, `Expected api.url to be ${baseURL}`);
+  assert(model.limit?.context === 200_000, "Unexpected context limit");
+  assert(model.limit?.output === 256_000, "Unexpected output limit");
+}
+
+function minimalEnv(home, extra = {}) {
+  return {
+    PATH: process.env.PATH ?? "",
+    HOME: home,
+    XDG_CONFIG_HOME: path.join(home, ".config"),
+    XDG_DATA_HOME: path.join(home, ".local", "share"),
+    XDG_STATE_HOME: path.join(home, ".local", "state"),
+    XDG_CACHE_HOME: path.join(home, ".cache"),
+    CI: "1",
+    NO_COLOR: "1",
+    NO_UPDATE_NOTIFIER: "1",
+    OPENCODE_AUTH_CONTENT: "{}",
+    OPENCODE_DISABLE_AUTOUPDATE: "1",
+    OPENCODE_DISABLE_DEFAULT_PLUGINS: "1",
+    OPENCODE_DISABLE_MODELS_FETCH: "1",
+    OPENCODE_DISABLE_PROJECT_CONFIG: "1",
+    npm_config_legacy_peer_deps: "true",
+    npm_config_update_notifier: "false",
+    ...extra,
+  };
+}
+
+async function opencodeModels(sessionRoot, name, configContent, extraEnv = {}) {
+  return opencodeCommand(
+    sessionRoot,
+    name,
+    ["models", "noumena", "--verbose"],
+    configContent,
+    extraEnv,
+  );
+}
+
+async function opencodeDebugConfig(sessionRoot, name, configContent, extraEnv = {}) {
+  return opencodeCommand(
+    sessionRoot,
+    name,
+    ["debug", "config"],
+    configContent,
+    extraEnv,
+  );
+}
+
+async function opencodeCommand(
+  sessionRoot,
+  name,
+  args,
+  configContent,
+  extraEnv = {},
+) {
+  const root = path.join(sessionRoot, name);
+  const home = path.join(root, "home");
+  const project = path.join(root, "project");
+  await mkdir(home, { recursive: true });
+  await mkdir(project, { recursive: true });
+
+  return run(
+    "opencode",
+    ["--print-logs", "--log-level", "DEBUG", ...args],
+    {
+      cwd: project,
+      env: minimalEnv(home, {
+        OPENCODE_CONFIG_CONTENT: JSON.stringify(configContent),
+        npm_config_cache: path.join(sessionRoot, "npm-cache"),
+        ...extraEnv,
+      }),
+    },
+  );
+}
+
+async function assertPackageExports() {
+  const distIndex = path.join(repoRoot, "dist", "index.js");
+  const resolved = fileURLToPath(import.meta.resolve(packageName));
+  assert(
+    resolved === distIndex,
+    `Expected package exports to resolve to ${distIndex}, got ${resolved}`,
+  );
+
+  const mod = await import(packageName);
+  const values = Object.values(mod);
+  assert(typeof mod.default === "function", "Default export is not a plugin");
+  assert(
+    values.every((value) => value === mod.default),
+    "Root package entry must export only the plugin function",
+  );
+
+  const oldBaseURL = process.env.NOUMENA_BASE_URL;
+  process.env.NOUMENA_BASE_URL = smokeBaseURL;
+  try {
+    const hooks = await mod.default({});
+    const config = {};
+    await hooks.config(config);
+    const provider = config.provider?.noumena;
+    assert(provider, "Config hook did not inject provider.noumena");
+    assert(provider.api === smokeBaseURL, "Config hook did not use marker api URL");
+    assert(
+      provider.options?.baseURL === smokeBaseURL,
+      "Config hook did not use marker baseURL option",
+    );
+  } finally {
+    if (oldBaseURL === undefined) {
+      delete process.env.NOUMENA_BASE_URL;
+    } else {
+      process.env.NOUMENA_BASE_URL = oldBaseURL;
+    }
+  }
+}
+
+async function packPackage(sessionRoot) {
+  const packDir = path.join(sessionRoot, "pack");
+  const home = path.join(sessionRoot, "npm-home");
+  await mkdir(packDir, { recursive: true });
+  await mkdir(home, { recursive: true });
+
+  const result = run("npm", ["pack", "--pack-destination", packDir, "--json"], {
+    cwd: repoRoot,
+    env: minimalEnv(home, {
+      npm_config_cache: path.join(sessionRoot, "npm-cache"),
+    }),
+  });
+  expectSuccess(result);
+
+  const packed = JSON.parse(result.stdout)[0];
+  assert(packed?.filename, "npm pack did not report a tarball filename");
+  return path.join(packDir, packed.filename);
+}
+
+async function assertTarballInstall(sessionRoot, tarballPath) {
+  const project = path.join(sessionRoot, "tarball-install", "project");
+  const home = path.join(sessionRoot, "tarball-install", "home");
+  await mkdir(project, { recursive: true });
+  await mkdir(home, { recursive: true });
+  await writeFile(
+    path.join(project, "package.json"),
+    `${JSON.stringify({ private: true, type: "module" }, null, 2)}\n`,
+  );
+
+  expectSuccess(
+    run(
+      "npm",
+      [
+        "install",
+        "--ignore-scripts",
+        "--legacy-peer-deps",
+        "--no-audit",
+        "--no-fund",
+        tarballPath,
+      ],
+      {
+        cwd: project,
+        env: minimalEnv(home, {
+          npm_config_cache: path.join(sessionRoot, "npm-cache"),
+        }),
+      },
+    ),
+  );
+
+  const smokeModule = path.join(project, "assert-package.mjs");
+  await writeFile(
+    smokeModule,
+    [
+      `const resolved = import.meta.resolve(${JSON.stringify(packageName)});`,
+      `if (!resolved.endsWith("/dist/index.js")) throw new Error(resolved);`,
+      `const mod = await import(${JSON.stringify(packageName)});`,
+      `if (typeof mod.default !== "function") throw new Error("missing plugin export");`,
+    ].join("\n"),
+  );
+  expectSuccess(
+    run("node", [smokeModule], {
+      cwd: project,
+      env: minimalEnv(home, {
+        npm_config_cache: path.join(sessionRoot, "npm-cache"),
+      }),
+    }),
+  );
+}
+
+async function main() {
+  const sessionRoot = await makeSessionRoot();
+  const packageJSON = JSON.parse(
+    await readFile(path.join(repoRoot, "package.json"), "utf8"),
+  );
+  assert(
+    packageJSON.main === "./dist/index.js",
+    "package main must point at compiled dist/index.js",
+  );
+  assert(
+    packageJSON.exports?.["."]?.import === "./dist/index.js",
+    "package exports must point at compiled dist/index.js",
+  );
+
+  await assertPackageExports();
+
+  const smokeConfig = {
+    $schema: "https://opencode.ai/config.json",
+    provider: {
+      noumena: {
+        options: {
+          baseURL: smokeBaseURL,
+        },
+      },
+    },
+  };
+  const withoutPlugin = await opencodeModels(sessionRoot, "without-plugin", smokeConfig);
+  const withoutPluginOutput = stripAnsi(withoutPlugin.stdout + withoutPlugin.stderr);
+  const builtInNoumena = withoutPlugin.status === 0 && withoutPluginOutput.includes(modelID);
+  const builtInMarker = builtInNoumena
+    ? parseVerboseModel(withoutPlugin.stdout).api?.url === smokeBaseURL
+    : false;
+  const withoutPluginDebugConfig = await opencodeDebugConfig(
+    sessionRoot,
+    "without-plugin-debug-config",
+    smokeConfig,
+  );
+  assertNoInjectedNoumenaConfig(withoutPluginDebugConfig, smokeBaseURL);
+
+  const withLocalPlugin = await opencodeModels(
+    sessionRoot,
+    "local-plugin",
+    { ...smokeConfig, plugin: [repoRoot] },
+  );
+  const localDebugConfig = await opencodeDebugConfig(
+    sessionRoot,
+    "local-plugin-debug-config",
+    { ...smokeConfig, plugin: [repoRoot] },
+  );
+  assertNoumenaConfig(localDebugConfig, repoRoot, smokeBaseURL);
+  assertNoumenaModel(withLocalPlugin, smokeBaseURL);
+
+  const tarballPath = await packPackage(sessionRoot);
+  await assertTarballInstall(sessionRoot, tarballPath);
+  const tarballSpec = `${packageName}@file:${tarballPath}`;
+  const withTarballPlugin = await opencodeModels(
+    sessionRoot,
+    "tarball-plugin",
+    { ...smokeConfig, plugin: [tarballSpec] },
+  );
+  const tarballDebugConfig = await opencodeDebugConfig(
+    sessionRoot,
+    "tarball-plugin-debug-config",
+    { ...smokeConfig, plugin: [tarballSpec] },
+  );
+  assertNoumenaConfig(tarballDebugConfig, tarballSpec, smokeBaseURL);
+  assertNoumenaModel(withTarballPlugin, smokeBaseURL);
+
+  if (builtInMarker) {
+    console.log(
+      "Detected built-in noumena support with the same marker URL; external contribution was verified by opencode debug config for local and packed plugin specs.",
+    );
+  } else if (builtInNoumena) {
+    console.log(
+      "Detected built-in noumena model support without the plugin; external contribution was verified by the marker URL appearing only after local and packed plugin loading.",
+    );
+  } else {
+    console.log(
+      "Verified noumena is absent without the plugin and present with local and packed external plugin loading.",
+    );
+  }
+  console.log(`Smoke artifacts: ${sessionRoot}`);
+}
+
+await main();

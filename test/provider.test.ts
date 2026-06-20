@@ -34,6 +34,7 @@ describe("Noumena provider defaults", () => {
       name: "Noumena",
       env: ["NOUMENA_API_KEY"],
       npm: "@ai-sdk/openai-compatible",
+      api: DEFAULT_NOUMENA_BASE_URL,
       options: {
         baseURL: DEFAULT_NOUMENA_BASE_URL,
       },
@@ -83,6 +84,7 @@ describe("Noumena provider defaults", () => {
       name: "Custom Noumena",
       env: ["CUSTOM_NOUMENA_API_KEY"],
       npm: "@example/custom-provider",
+      api: "https://api.user.noumena.test/v1",
       options: {
         baseURL: "https://api.user.noumena.test/v1",
         timeout: false,
@@ -109,12 +111,37 @@ describe("Noumena provider defaults", () => {
     });
   });
 
+  it("preserves an explicit user Noumena provider api override", async () => {
+    const config: Config = {
+      provider: {
+        [NOUMENA_PROVIDER_ID]: {
+          api: "https://api.user.explicit.noumena.test/v1",
+          options: {
+            baseURL: "https://api.user.options.noumena.test/v1",
+          },
+        },
+      },
+    };
+
+    await applyPluginConfig(config);
+
+    expect(config.provider?.[NOUMENA_PROVIDER_ID]?.api).toBe(
+      "https://api.user.explicit.noumena.test/v1",
+    );
+    expect(
+      config.provider?.[NOUMENA_PROVIDER_ID]?.options?.baseURL,
+    ).toBe("https://api.user.options.noumena.test/v1");
+  });
+
   it("uses NOUMENA_BASE_URL for the injected provider base URL", async () => {
     vi.stubEnv("NOUMENA_BASE_URL", " https://api.noumena.test/v1/ ");
     const config: Config = {};
 
     await applyPluginConfig(config);
 
+    expect(
+      config.provider?.[NOUMENA_PROVIDER_ID]?.api,
+    ).toBe("https://api.noumena.test/v1");
     expect(
       config.provider?.[NOUMENA_PROVIDER_ID]?.options?.baseURL,
     ).toBe("https://api.noumena.test/v1");

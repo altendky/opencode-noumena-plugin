@@ -34,6 +34,7 @@ export function createNoumenaProviderDefaults(
     name: NOUMENA_PROVIDER_NAME,
     env: [NOUMENA_API_KEY_ENV],
     npm: "@ai-sdk/openai-compatible",
+    api: resolveNoumenaBaseURL(env),
     options: {
       baseURL: resolveNoumenaBaseURL(env),
     },
@@ -89,6 +90,11 @@ function mergeNoumenaProviderDefaults(
       overrideKimiModel,
     );
   }
+  const api =
+    override.api ??
+    (typeof override.options?.baseURL === "string"
+      ? override.options.baseURL
+      : defaults.api);
 
   const merged = {
     ...defaults,
@@ -103,6 +109,9 @@ function mergeNoumenaProviderDefaults(
 
   if (env) {
     merged.env = env;
+  }
+  if (api !== undefined) {
+    merged.api = api;
   }
 
   return merged;
