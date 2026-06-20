@@ -14,6 +14,7 @@ const modelID = "noumena/kimi-2.7-coder";
 const apiModelID = "/data/models/hf/moonshotai__Kimi-K2.7-Code";
 const apiKeyAuthMethodLabel = "Noumena API key";
 const apiKeyAuthSmokeKey = "opencode-noumena-smoke-api-key";
+const envApiKeyAuthSmokeKey = "opencode-noumena-smoke-env-api-key";
 const oauthBrowserMethodLabel = "Noumena OAuth (browser)";
 const oauthAutoMethodLabel = "Noumena OAuth mock auto";
 const oauthAutoTimeoutMethodLabel = "Noumena OAuth mock auto timeout";
@@ -36,6 +37,7 @@ function redact(value) {
     .replace(/(x-api-key:\s*)[^\s]+/gi, "$1<redacted>")
     .replace(/(NOUMENA_API_KEY=)[^\s]+/g, "$1<redacted>")
     .replaceAll(apiKeyAuthSmokeKey, "<redacted>")
+    .replaceAll(envApiKeyAuthSmokeKey, "<redacted>")
     .replaceAll(oauthMockAuthorizationCode, "<redacted>")
     .replaceAll(oauthAutoAccessToken, "<redacted>")
     .replaceAll(oauthAutoRefreshToken, "<redacted>")
@@ -334,6 +336,51 @@ function assertNoumenaApiKeyAuthModelHeaders(result) {
   assert(
     authorization === undefined,
     "Expected the model request to omit bearer authorization for stored Noumena API-key auth",
+  );
+}
+
+function assertNoumenaEnvApiKeyAuthModelHeaders(result) {
+  assertNoPluginErrorsInOutput(result.serverOutput);
+  assert(
+    result.createStatus === 200,
+    [
+      `Expected env-only session creation to succeed, got ${result.createStatus}`,
+      result.createBody ? redact(result.createBody) : undefined,
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  );
+  assert(
+    result.promptStatus === 204,
+    [
+      `Expected env-only async prompt admission to succeed, got ${result.promptStatus}`,
+      result.promptBody ? redact(result.promptBody) : undefined,
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  );
+  assert(
+    result.loaderMarker === undefined,
+    "Expected env-only Noumena auth to reach model traffic without invoking auth.loader",
+  );
+  assert(
+    result.envFetchInvoked === true,
+    "Expected env-only Noumena auth to use the plugin config fetch override",
+  );
+  assert(
+    result.modelRequest.url.startsWith("/v1/"),
+    `Expected the env-only model request to use the configured /v1 mock base URL, got ${result.modelRequest.url}`,
+  );
+
+  const apiKey = headerValue(result.modelRequest.headers, "x-api-key");
+  const authorization = headerValue(result.modelRequest.headers, "authorization");
+  assert(
+    apiKey === envApiKeyAuthSmokeKey,
+    "Expected the env-only Noumena API key on the model request x-api-key header",
+  );
+  assert(
+    authorization === undefined,
+    "Expected the env-only model request to omit bearer authorization for Noumena API-key auth",
   );
 }
 
@@ -939,6 +986,7 @@ async function writeInstrumentedNoumenaPlugin(sessionRoot, name) {
   const root = path.join(sessionRoot, name);
   await mkdir(root, { recursive: true });
   const markerID = randomUUID();
+  const envFetchMarkerPath = path.join(root, `noumena-env-fetch-${markerID}.json`);
   const loaderMarkerPath = path.join(root, `noumena-loader-${markerID}.json`);
   const loaderFetchMarkerPath = path.join(
     root,
@@ -960,6 +1008,15 @@ async function writeInstrumentedNoumenaPlugin(sessionRoot, name) {
       "",
       "  return {",
       "    ...hooks,",
+      "    async config(cfg) {",
+      "      await hooks.config?.(cfg);",
+      "      const envFetch = cfg.provider?.noumena?.options?.fetch;",
+      "      if (typeof envFetch !== 'function') return;",
+      "      cfg.provider.noumena.options.fetch = async (input, init) => {",
+      `        await writeFile(${JSON.stringify(envFetchMarkerPath)}, "true\\n");`,
+      "        return envFetch(input, init);",
+      "      };",
+      "    },",
       "    auth: {",
       "      ...hooks.auth,",
       "      async loader(...args) {",
@@ -988,7 +1045,7 @@ async function writeInstrumentedNoumenaPlugin(sessionRoot, name) {
     ].join("\n"),
   );
 
-  return { loaderFetchMarkerPath, loaderMarkerPath, pluginPath };
+  return { envFetchMarkerPath, loaderFetchMarkerPath, loaderMarkerPath, pluginPath };
 }
 
 async function opencodeStoredAuthModelHeaders(sessionRoot, name, configContent) {
@@ -1100,6 +1157,103 @@ async function opencodeStoredAuthModelHeaders(sessionRoot, name, configContent) 
           serverOutput: getOutput(),
           setBody,
           setStatus: setResponse.status,
+        };
+      },
+    );
+  } finally {
+    await mockModel.close();
+  }
+}
+
+async function readBooleanMarker(filePath) {
+  return Boolean(
+    await readFile(filePath, "utf8").catch((error) => {
+      if (error?.code === "ENOENT") return "";
+      throw error;
+    }),
+  );
+}
+
+async function opencodeEnvAuthModelHeaders(sessionRoot, name, configContent) {
+  const mockModel = await startMockModelServer();
+  const instrumentation = await writeInstrumentedNoumenaPlugin(sessionRoot, name);
+  const mockConfig = {
+    ...configContent,
+    plugin: [instrumentation.pluginPath],
+    provider: {
+      ...configContent.provider,
+      noumena: {
+        ...configContent.provider?.noumena,
+        options: {
+          ...configContent.provider?.noumena?.options,
+          baseURL: mockModel.baseURL,
+        },
+      },
+    },
+  };
+
+  try {
+    return await withOpencodeServer(
+      sessionRoot,
+      name,
+      mockConfig,
+      { NOUMENA_API_KEY: envApiKeyAuthSmokeKey },
+      async ({ serverURL, getOutput }) => {
+        const createResponse = await fetch(`${serverURL}/session`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({}),
+        });
+        const createBody = await createResponse.text();
+        const session = createBody ? JSON.parse(createBody) : undefined;
+        if (createResponse.status !== 200 || !session?.id) {
+          return {
+            createBody,
+            createStatus: createResponse.status,
+            envFetchInvoked: await readBooleanMarker(instrumentation.envFetchMarkerPath),
+            loaderMarker: await readJsonFileIfPresent(instrumentation.loaderMarkerPath),
+            modelRequest: { headers: {}, method: "", url: "" },
+            promptStatus: undefined,
+            serverOutput: getOutput(),
+          };
+        }
+
+        const promptResponse = await fetch(`${serverURL}/session/${session.id}/prompt_async`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            model: {
+              modelID: "kimi-2.7-coder",
+              providerID: "noumena",
+            },
+            parts: [{ type: "text", text: "Noumena env auth smoke test." }],
+          }),
+        });
+        const promptBody = await promptResponse.text();
+        if (promptResponse.status !== 204) {
+          return {
+            createBody,
+            createStatus: createResponse.status,
+            envFetchInvoked: await readBooleanMarker(instrumentation.envFetchMarkerPath),
+            loaderMarker: await readJsonFileIfPresent(instrumentation.loaderMarkerPath),
+            modelRequest: { headers: {}, method: "", url: "" },
+            promptBody,
+            promptStatus: promptResponse.status,
+            serverOutput: getOutput(),
+          };
+        }
+
+        const modelRequest = await mockModel.waitForRequest();
+
+        return {
+          createBody,
+          createStatus: createResponse.status,
+          envFetchInvoked: await readBooleanMarker(instrumentation.envFetchMarkerPath),
+          loaderMarker: await readJsonFileIfPresent(instrumentation.loaderMarkerPath),
+          modelRequest,
+          promptBody,
+          promptStatus: promptResponse.status,
+          serverOutput: getOutput(),
         };
       },
     );
@@ -1403,6 +1557,12 @@ async function main() {
     smokeConfig,
   );
   assertNoumenaApiKeyAuthModelHeaders(storedAuthModelHeaders);
+  const envAuthModelHeaders = await opencodeEnvAuthModelHeaders(
+    sessionRoot,
+    "local-plugin-env-auth-model-headers",
+    smokeConfig,
+  );
+  assertNoumenaEnvApiKeyAuthModelHeaders(envAuthModelHeaders);
 
   const oauthPicker = await writeInstrumentedNoumenaOAuthPlugin(
     sessionRoot,
@@ -1521,6 +1681,9 @@ async function main() {
       "Verified stored Noumena auth invokes the plugin loader and final model traffic sends x-api-key without bearer auth; this opencode build applies its built-in Noumena fetch override after plugin loaders.",
     );
   }
+  console.log(
+    "Verified env-only Noumena API-key model traffic used the plugin config fetch override without invoking auth.loader and sent x-api-key without bearer auth.",
+  );
   console.log(
     "Verified external-plugin Noumena OAuth methods appear in auth login, mock auto callbacks are invoked and persisted, failed auto callbacks resolve without hanging, and code callbacks persist OAuth credentials through public opencode routes.",
   );

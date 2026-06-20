@@ -87,8 +87,16 @@ by that SDK type.
 For stored API-key credentials, it should return a fetch override that sends the
 key as `x-api-key`.
 
-For environment-variable credentials, the config hook may need to install the
-fetch override because opencode only calls `auth.loader` when stored auth exists.
+For environment-variable credentials, the config hook installs the fetch override
+when `NOUMENA_API_KEY` is set because opencode only calls `auth.loader` when
+stored auth exists. The environment key is captured in the fetch closure rather
+than written to provider `options.apiKey`, and opencode's public provider env
+loading still supplies the key needed by the OpenAI-compatible SDK. User-provided
+provider overrides, including `options.fetch`, remain authoritative.
+
+Current local smoke coverage proves the env-only model request can use the
+plugin config fetch override without invoking `auth.loader`, while sending
+`x-api-key` and no bearer authorization to a local mock model endpoint.
 
 The current opencode development build also contains core Noumena provider header
 handling. That core fetch override runs after external plugin auth loaders, so an

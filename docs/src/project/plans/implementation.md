@@ -196,6 +196,20 @@ Acceptance criteria:
 - Mocked model-server tests capture outgoing headers without sending real model
   traffic.
 
+Current implementation covers the env-only API-key path through the public
+`config` hook. When `NOUMENA_API_KEY` is set, the injected Noumena provider
+options include a fetch override that strips SDK bearer and `x-api-key` headers
+and sends the environment key as `x-api-key`. The key is captured in the fetch
+closure and is not written to provider `options.apiKey`. `NOUMENA_BASE_URL`
+continues to set the provider API/base URL. User-provided `provider.noumena`
+values, including an explicit `options.fetch`, are preserved by the existing
+merge behavior. Unit coverage documents that env-only auth is handled outside
+`auth.loader` because opencode does not call the loader without stored auth.
+Smoke coverage uses a local mock model server and an instrumented wrapper around
+the compiled plugin to prove the env-only model request invokes the plugin
+config fetch override, does not invoke `auth.loader`, sends `x-api-key`, omits
+bearer auth, and sends no real Noumena traffic.
+
 ## Phase 7: opencode Smoke Testing
 
 Test the package with a local opencode config.
@@ -214,10 +228,11 @@ Acceptance criteria:
 - Logs, snapshots, and CI output redact tokens and API keys.
 
 The stored API-key smoke currently covers the mock model endpoint and temporary
-opencode config/auth storage for API-key auth. The OAuth runtime smoke covers
-mock external-plugin OAuth method discovery, callback invocation, failed-callback
-completion, and credential persistence. OAuth issuer/token fixtures remain future
-Phase 4/5 work.
+opencode config/auth storage for API-key auth. The env-only API-key smoke covers
+mock model traffic with `NOUMENA_API_KEY` and no stored auth. The OAuth runtime
+smoke covers mock external-plugin OAuth method discovery, callback invocation,
+failed-callback completion, and credential persistence. OAuth issuer/token
+fixtures remain future Phase 4/5 work.
 
 ## Phase 8: Publish Readiness
 

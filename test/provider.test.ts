@@ -22,6 +22,7 @@ async function applyPluginConfig(config: Config): Promise<void> {
 describe("Noumena provider defaults", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   });
 
   it("injects Noumena provider config when it is missing", async () => {
@@ -145,6 +146,115 @@ describe("Noumena provider defaults", () => {
     expect(
       config.provider?.[NOUMENA_PROVIDER_ID]?.options?.baseURL,
     ).toBe("https://api.noumena.test/v1");
+  });
+
+  it("installs an env-only API-key fetch override outside auth.loader", async () => {
+    vi.stubEnv("NOUMENA_API_KEY", " env-noumena-key ");
+    vi.stubEnv("NOUMENA_BASE_URL", " https://api.env.noumena.test/v1/ ");
+    const config: Config = {};
+
+    await applyPluginConfig(config);
+
+    const provider = config.provider?.[NOUMENA_PROVIDER_ID];
+    expect(provider?.api).toBe("https://api.env.noumena.test/v1");
+    expect(provider?.options?.baseURL).toBe("https://api.env.noumena.test/v1");
+    expect(provider?.options?.apiKey).toBeUndefined();
+    expect(typeof provider?.options?.fetch).toBe("function");
+
+    const fetchMock = vi.fn<typeof fetch>(
+      async () => new Response("ok", { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const signal = new AbortController().signal;
+    const body = JSON.stringify({ model: "kimi-2.7-coder" });
+    const customFetch = provider?.options?.fetch;
+    if (typeof customFetch !== "function") {
+      throw new Error("Noumena env-only fetch override was not installed");
+    }
+
+    await (customFetch as typeof fetch)(
+      "https://api.env.noumena.test/v1/chat/completions",
+      {
+        body,
+        headers: {
+          Authorization: "Bearer sdk-env-key",
+          "Content-Type": "application/json",
+          "x-api-key": "sdk-env-key",
+        },
+        method: "POST",
+        signal,
+      },
+    );
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const call = fetchMock.mock.calls[0] as Parameters<typeof fetch>;
+    const init = call[1];
+    const headers = new Headers(init?.headers);
+    expect(call[0]).toBe("https://api.env.noumena.test/v1/chat/completions");
+    expect(init?.body).toBe(body);
+    expect(init?.method).toBe("POST");
+    expect(init?.signal).toBe(signal);
+    expect(headers.get("authorization")).toBeNull();
+    expect(headers.get("x-api-key")).toBe("env-noumena-key");
+    expect(headers.get("content-type")).toBe("application/json");
+  });
+
+  it("preserves a user configured Noumena fetch override", async () => {
+    vi.stubEnv("NOUMENA_API_KEY", "env-noumena-key");
+    const userFetch = vi.fn<typeof fetch>(
+      async () => new Response("ok", { status: 200 }),
+    );
+    const config: Config = {
+      provider: {
+        [NOUMENA_PROVIDER_ID]: {
+          options: {
+            baseURL: "https://api.user.noumena.test/v1",
+            fetch: userFetch,
+          },
+        },
+      },
+    };
+
+    await applyPluginConfig(config);
+
+    expect(config.provider?.[NOUMENA_PROVIDER_ID]?.options?.fetch).toBe(
+      userFetch,
+    );
+  });
+
+  it("uses the final provider env list for the env-only fetch override", async () => {
+    vi.stubEnv("NOUMENA_API_KEY", "default-env-key");
+    vi.stubEnv("CUSTOM_NOUMENA_API_KEY", "custom-env-key");
+    const config: Config = {
+      provider: {
+        [NOUMENA_PROVIDER_ID]: {
+          env: ["CUSTOM_NOUMENA_API_KEY"],
+        },
+      },
+    };
+
+    await applyPluginConfig(config);
+
+    const customFetch = config.provider?.[NOUMENA_PROVIDER_ID]?.options?.fetch;
+    if (typeof customFetch !== "function") {
+      throw new Error("Noumena env-only fetch override was not installed");
+    }
+    const fetchMock = vi.fn<typeof fetch>(
+      async () => new Response("ok", { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await (customFetch as typeof fetch)("https://api.noumena.test/v1/models", {
+      headers: {
+        Authorization: "Bearer default-env-key",
+      },
+    });
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const init = fetchMock.mock.calls[0]?.[1];
+    const headers = new Headers(init?.headers);
+    expect(headers.get("authorization")).toBeNull();
+    expect(headers.get("x-api-key")).toBe("custom-env-key");
   });
 
   it("registers Kimi model defaults through the config hook", async () => {

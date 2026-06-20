@@ -9,6 +9,7 @@ import {
   NOUMENA_PROVIDER_ID,
   NOUMENA_PROVIDER_NAME,
 } from "./config.js";
+import { withNoumenaApiKeyRequestInit } from "./headers.js";
 
 export type Environment = Record<string, string | undefined>;
 export type NoumenaProviderDefaults = NonNullable<Config["provider"]>[string];
@@ -26,18 +27,40 @@ export function resolveNoumenaBaseURL(
   return DEFAULT_NOUMENA_BASE_URL;
 }
 
+export function resolveNoumenaApiKey(
+  env: Environment = process.env,
+  keys: readonly string[] = [NOUMENA_API_KEY_ENV],
+): string | undefined {
+  for (const key of keys) {
+    const configured = env[key]?.trim();
+    if (configured) {
+      return configured;
+    }
+  }
+
+  return undefined;
+}
+
+function createNoumenaApiKeyFetch(apiKey: string): typeof globalThis.fetch {
+  return async (input: RequestInfo | URL, init?: RequestInit) =>
+    globalThis.fetch(input, withNoumenaApiKeyRequestInit(apiKey, init));
+}
+
 export function createNoumenaProviderDefaults(
   env: Environment = process.env,
 ): NoumenaProviderDefaults {
+  const baseURL = resolveNoumenaBaseURL(env);
+  const options: NonNullable<NoumenaProviderDefaults["options"]> = {
+    baseURL,
+  };
+
   const provider = {
     id: NOUMENA_PROVIDER_ID,
     name: NOUMENA_PROVIDER_NAME,
     env: [NOUMENA_API_KEY_ENV],
     npm: "@ai-sdk/openai-compatible",
-    api: resolveNoumenaBaseURL(env),
-    options: {
-      baseURL: resolveNoumenaBaseURL(env),
-    },
+    api: baseURL,
+    options,
     models: {
       [NOUMENA_MODEL_ID]: {
         id: NOUMENA_MODEL_API_ID,
@@ -125,7 +148,18 @@ export function applyNoumenaProviderDefaults(
 
   cfg.provider ??= {};
   const override = cfg.provider[NOUMENA_PROVIDER_ID];
-  cfg.provider[NOUMENA_PROVIDER_ID] = override
+  const provider = override
     ? mergeNoumenaProviderDefaults(defaults, override)
     : defaults;
+  const apiKey = resolveNoumenaApiKey(
+    env,
+    provider.env ?? [NOUMENA_API_KEY_ENV],
+  );
+
+  if (apiKey !== undefined && typeof provider.options?.fetch !== "function") {
+    provider.options ??= {};
+    provider.options.fetch = createNoumenaApiKeyFetch(apiKey);
+  }
+
+  cfg.provider[NOUMENA_PROVIDER_ID] = provider;
 }

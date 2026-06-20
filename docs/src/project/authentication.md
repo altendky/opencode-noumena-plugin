@@ -101,6 +101,13 @@ The planned environment variables are:
 | `NOUMENA_OAUTH_WEB_BASE_URL` | Override OAuth web authorization host for testing. |
 | `NOUMENA_OAUTH_CLIENT_ID` | Override OAuth client ID for testing. |
 
+Env-only `NOUMENA_API_KEY` model requests are handled by a config-time provider
+fetch override, not by `auth.loader`, because opencode does not call
+`auth.loader` when no stored Noumena auth exists. The override strips SDK bearer
+and `x-api-key` headers and sends the environment key as `x-api-key`, while
+`NOUMENA_BASE_URL` continues to control the inference base URL. The environment
+key is not written into provider `options.apiKey` by the plugin.
+
 Production defaults should match the launched `ncode` behavior unless Noumena's
 production contract changes.
 
