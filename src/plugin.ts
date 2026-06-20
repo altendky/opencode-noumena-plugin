@@ -4,7 +4,10 @@ import {
   NOUMENA_OAUTH_BROWSER_METHOD_LABEL,
   NOUMENA_PROVIDER_ID,
 } from "./config.js";
-import { withNoumenaApiKeyRequestInit } from "./headers.js";
+import {
+  withNoumenaApiKeyRequestInit,
+  withNoumenaOAuthRequestInit,
+} from "./headers.js";
 import {
   createNoumenaAuthorizationURL,
   createNoumenaOAuthDefaults,
@@ -14,6 +17,8 @@ import {
   startNoumenaOAuthCallbackServer,
 } from "./oauth.js";
 import { applyNoumenaProviderDefaults } from "./provider.js";
+
+const NOUMENA_OAUTH_DUMMY_API_KEY = "opencode-noumena-oauth";
 
 const auth: AuthHook = {
   provider: NOUMENA_PROVIDER_ID,
@@ -93,14 +98,22 @@ const auth: AuthHook = {
   loader: async (loadAuth) => {
     const stored = await loadAuth();
 
-    if (stored.type !== "api") {
-      return {};
+    if (stored.type === "oauth") {
+      return {
+        apiKey: NOUMENA_OAUTH_DUMMY_API_KEY,
+        fetch: async (input: RequestInfo | URL, init?: RequestInit) =>
+          fetch(input, withNoumenaOAuthRequestInit(stored.access, init)),
+      };
     }
 
-    return {
-      fetch: async (input: RequestInfo | URL, init?: RequestInit) =>
-        fetch(input, withNoumenaApiKeyRequestInit(stored.key, init)),
-    };
+    if (stored.type === "api") {
+      return {
+        fetch: async (input: RequestInfo | URL, init?: RequestInit) =>
+          fetch(input, withNoumenaApiKeyRequestInit(stored.key, init)),
+      };
+    }
+
+    return {};
   },
 };
 

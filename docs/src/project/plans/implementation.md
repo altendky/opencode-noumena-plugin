@@ -143,9 +143,9 @@ authorize/callback routes invoke a `code` callback and persist returned OAuth
 credentials. This uses only local/mock URLs and marker files, with no Noumena
 traffic.
 Browser opening is delegated to opencode's public OAuth flow, hosted
-relay/manual login, paste-code login, token refresh, OAuth auth-loader behavior,
-and real Noumena redirect allowlist verification are not wired yet. The public
-plugin OAuth callback contract does not expose a cancellation signal;
+relay/manual login, paste-code login, token refresh, and real Noumena redirect
+allowlist verification are not wired yet. The public plugin OAuth callback
+contract does not expose a cancellation signal;
 plugin-owned timeout or cancellation handling must resolve the callback as failed
 rather than expecting opencode to interrupt it.
 
@@ -166,6 +166,14 @@ Acceptance criteria:
 - Stored API keys return a fetch override that sends `x-api-key`.
 - Unit tests cover refresh, refresh failure, refresh-token rotation/preservation,
   persistence failure, concurrency, and request header behavior.
+
+Current implementation covers the non-refreshing stored credential loader paths:
+stored OAuth credentials return a dummy SDK API key plus a fetch override that
+sends `Authorization: Bearer <access token>` and
+`anthropic-beta: oauth-2025-04-20` while stripping SDK auth headers, and stored
+API-key credentials continue to return a fetch override that sends `x-api-key`.
+Token refresh, refreshed-credential persistence, refresh concurrency coalescing,
+and cross-process refresh-race documentation remain future Phase 5 work.
 
 ## Phase 6: Env-Only API-Key Fetch Override
 

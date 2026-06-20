@@ -26,8 +26,7 @@ success/failure pages, and cleans up after success, failure, timeout, or
 cancellation. The browser `auto` opencode auth method is wired and returns OAuth
 credentials for opencode to persist after a successful mocked token exchange. It
 does not yet implement hosted relay/manual login, paste-code login, token
-refresh, OAuth auth-loader behavior, or real Noumena redirect allowlist
-verification.
+refresh, or real Noumena redirect allowlist verification.
 
 The public `@opencode-ai/plugin` types expose OAuth auth methods with `auto` and
 `code` callbacks. Current smoke coverage uses an instrumented local plugin and
@@ -79,6 +78,10 @@ Noumena header handling apply that core fetch override after external plugin
 auth loaders. In those builds, smoke can prove that stored auth invokes this
 plugin's loader and that the final request uses `x-api-key` without bearer auth,
 while unit tests remain the direct proof of this plugin's returned fetch helper.
+
+Stored OAuth credentials currently load into provider options with a dummy SDK
+API key and a fetch override that sends the stored access token as bearer auth
+with Noumena's OAuth beta header. Token expiry and refresh are not yet handled.
 
 ## Environment Variables
 

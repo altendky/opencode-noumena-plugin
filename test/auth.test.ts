@@ -153,6 +153,62 @@ describe("Noumena auth hook", () => {
     expect(headers.get("content-type")).toBe("application/json");
   });
 
+  it("loads stored OAuth credentials into a bearer fetch override", async () => {
+    const auth = await loadAuthHook();
+    if (!auth.loader) {
+      throw new Error("Noumena auth hook did not register a loader");
+    }
+
+    const fetchMock = vi.fn<typeof fetch>(
+      async () => new Response("ok", { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const signal = new AbortController().signal;
+    const body = JSON.stringify({ model: "kimi-2.7-coder" });
+    const options = await auth.loader(
+      async () => ({
+        type: "oauth",
+        access: "stored-access-token",
+        refresh: "stored-refresh-token",
+        expires: Date.now() + 60_000,
+      }),
+      {} as Parameters<typeof auth.loader>[1],
+    );
+
+    if (typeof options.apiKey !== "string") {
+      throw new Error("Noumena OAuth loader did not return a dummy API key");
+    }
+    const dummyApiKey = options.apiKey;
+
+    expect(dummyApiKey).not.toBe("stored-access-token");
+
+    const customFetch = options.fetch as typeof fetch;
+    await customFetch("https://api.noumena.test/v1/chat/completions", {
+      body,
+      headers: {
+        Authorization: `Bearer ${dummyApiKey}`,
+        "Content-Type": "application/json",
+        "x-api-key": dummyApiKey,
+      },
+      method: "POST",
+      signal,
+    });
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const call = fetchMock.mock.calls[0] as Parameters<typeof fetch>;
+    const init = call[1];
+    const headers = new Headers(init?.headers);
+    expect(call[0]).toBe("https://api.noumena.test/v1/chat/completions");
+    expect(init?.body).toBe(body);
+    expect(init?.method).toBe("POST");
+    expect(init?.signal).toBe(signal);
+    expect(headers.get("authorization")).toBe("Bearer stored-access-token");
+    expect(headers.get("x-api-key")).toBeNull();
+    expect(headers.get("anthropic-beta")).toBe("oauth-2025-04-20");
+    expect(headers.get("content-type")).toBe("application/json");
+    expect(Array.from(headers.values()).join("\n")).not.toContain(dummyApiKey);
+  });
+
   it("exchanges a browser OAuth callback code into opencode OAuth credentials", async () => {
     const tokenServer = await startMockTokenServer();
     vi.stubEnv("NOUMENA_ISSUER_BASE_URL", tokenServer.issuerBaseURL);
