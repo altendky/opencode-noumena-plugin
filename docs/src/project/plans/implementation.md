@@ -78,6 +78,15 @@ Acceptance criteria:
 - Stored auth wins when opencode is using stored auth for provider `noumena`.
 - Unit and smoke tests cover the stored API-key path.
 
+Current smoke coverage uses a local mock model endpoint and an instrumented wrapper
+around the compiled plugin to prove stored auth causes opencode to invoke the
+plugin `auth.loader`, the loader returns a fetch override, and the final model
+request sends the stored key as `x-api-key` without bearer auth. In opencode
+builds that include core Noumena provider header handling, core applies its
+built-in Noumena fetch override after plugin auth loaders, so the smoke cannot
+prove the plugin-returned fetch is the final fetch implementation in those
+builds. Unit coverage remains the direct proof of the plugin loader fetch helper.
+
 ## Phase 4: OAuth Methods
 
 Implement browser OAuth, hosted relay/manual OAuth, and paste-code fallback where
@@ -163,6 +172,10 @@ Acceptance criteria:
 - Test fixtures include a mock OAuth issuer/token endpoint, mock model endpoint
   that captures headers, and temporary opencode config/auth storage.
 - Logs, snapshots, and CI output redact tokens and API keys.
+
+The stored API-key smoke currently covers the mock model endpoint and temporary
+opencode config/auth storage for API-key auth. OAuth issuer/token fixtures remain
+future Phase 4/5 work.
 
 ## Phase 8: Publish Readiness
 

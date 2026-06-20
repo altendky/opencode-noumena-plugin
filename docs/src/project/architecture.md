@@ -82,6 +82,12 @@ key as `x-api-key`.
 For environment-variable credentials, the config hook may need to install the
 fetch override because opencode only calls `auth.loader` when stored auth exists.
 
+The current opencode development build also contains core Noumena provider header
+handling. That core fetch override runs after external plugin auth loaders, so an
+end-to-end smoke test in that build can prove the external plugin loader was
+invoked and that the final mocked model request used `x-api-key`, but it cannot
+prove the plugin loader's returned fetch is the final fetch implementation.
+
 ## Core-Only PR Behavior
 
 The original opencode PR also changed core surfaces:

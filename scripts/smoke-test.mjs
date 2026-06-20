@@ -1,8 +1,9 @@
 import { spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const repoRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -30,6 +31,20 @@ function redact(value) {
 function assert(condition, message) {
   if (!condition) {
     throw new Error(message);
+  }
+}
+
+async function withTimeout(promise, timeout, message) {
+  let timer;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(message)), timeout);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -248,6 +263,65 @@ function assertNoumenaApiKeyAuthPersistence(result) {
   );
 }
 
+function headerValue(headers, name) {
+  const value = headers[name.toLowerCase()];
+
+  return Array.isArray(value) ? value.join(", ") : value;
+}
+
+function assertNoumenaApiKeyAuthModelHeaders(result) {
+  assertNoPluginErrorsInOutput(result.serverOutput);
+  assert(
+    result.setStatus === 200 && result.setBody === "true",
+    [
+      "Expected public auth storage endpoint to persist the Noumena API key before the model request.",
+      `status: ${result.setStatus}`,
+      `body: ${redact(result.setBody)}`,
+    ].join("\n"),
+  );
+  assert(
+    result.createStatus === 200,
+    [
+      `Expected session creation to succeed, got ${result.createStatus}`,
+      result.createBody ? redact(result.createBody) : undefined,
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  );
+  assert(
+    result.promptStatus === 204,
+    [
+      `Expected async prompt admission to succeed, got ${result.promptStatus}`,
+      result.promptBody ? redact(result.promptBody) : undefined,
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  );
+  assert(
+    result.loaderMarker?.invoked === true,
+    "Expected opencode to invoke the Noumena plugin auth.loader for stored auth",
+  );
+  assert(
+    result.loaderMarker?.hasFetch === true,
+    "Expected the Noumena plugin auth.loader to return a fetch override",
+  );
+  assert(
+    result.modelRequest.url.startsWith("/v1/"),
+    `Expected the model request to use the configured /v1 mock base URL, got ${result.modelRequest.url}`,
+  );
+
+  const apiKey = headerValue(result.modelRequest.headers, "x-api-key");
+  const authorization = headerValue(result.modelRequest.headers, "authorization");
+  assert(
+    apiKey === apiKeyAuthSmokeKey,
+    "Expected the stored Noumena API key on the model request x-api-key header",
+  );
+  assert(
+    authorization === undefined,
+    "Expected the model request to omit bearer authorization for stored Noumena API-key auth",
+  );
+}
+
 function minimalEnv(home, extra = {}) {
   return {
     PATH: process.env.PATH ?? "",
@@ -318,6 +392,47 @@ async function opencodeAuthStoreApiKey(
   name,
   configContent,
   extraEnv = {},
+) {
+  return withOpencodeServer(
+    sessionRoot,
+    name,
+    configContent,
+    extraEnv,
+    async ({ serverURL, getOutput }) => {
+      const authResponse = await fetch(`${serverURL}/provider/auth`);
+      const authMethods = await authResponse.json();
+      assert(
+        authResponse.status === 200,
+        `Expected provider auth methods to load, got ${authResponse.status}`,
+      );
+
+      const setResponse = await fetch(`${serverURL}/auth/noumena`, {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ type: "api", key: apiKeyAuthSmokeKey }),
+      });
+      const setBody = await setResponse.text();
+      const providerResponse = await fetch(`${serverURL}/provider`);
+      const providers = await providerResponse.json();
+
+      return {
+        authMethods,
+        providerStatus: providerResponse.status,
+        providers,
+        serverOutput: getOutput(),
+        setBody,
+        setStatus: setResponse.status,
+      };
+    },
+  );
+}
+
+async function withOpencodeServer(
+  sessionRoot,
+  name,
+  configContent,
+  extraEnv,
+  callback,
 ) {
   const root = path.join(sessionRoot, name);
   const home = path.join(root, "home");
@@ -400,32 +515,234 @@ async function opencodeAuthStoreApiKey(
   });
 
   try {
-    const authResponse = await fetch(`${serverURL}/provider/auth`);
-    const authMethods = await authResponse.json();
-    assert(
-      authResponse.status === 200,
-      `Expected provider auth methods to load, got ${authResponse.status}`,
-    );
-
-    const setResponse = await fetch(`${serverURL}/auth/noumena`, {
-      method: "PUT",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ type: "api", key: apiKeyAuthSmokeKey }),
-    });
-    const setBody = await setResponse.text();
-    const providerResponse = await fetch(`${serverURL}/provider`);
-    const providers = await providerResponse.json();
-
-    return {
-      authMethods,
-      providerStatus: providerResponse.status,
-      providers,
-      serverOutput: output,
-      setBody,
-      setStatus: setResponse.status,
-    };
+    return await callback({ serverURL, getOutput: () => output });
   } finally {
     proc.kill("SIGTERM");
+  }
+}
+
+async function startMockModelServer() {
+  let resolveRequest;
+  const request = new Promise((resolve) => {
+    resolveRequest = resolve;
+  });
+  const server = createServer(async (req, res) => {
+    const chunks = [];
+    for await (const chunk of req) {
+      chunks.push(Buffer.from(chunk));
+    }
+
+    resolveRequest({
+      body: Buffer.concat(chunks).toString("utf8"),
+      headers: req.headers,
+      method: req.method ?? "",
+      url: req.url ?? "",
+    });
+    res.writeHead(500, { "content-type": "application/json" });
+    res.end(JSON.stringify({ error: { message: "smoke mock captured request" } }));
+  });
+
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const address = server.address();
+  assert(address && typeof address === "object", "Mock model server did not bind a TCP port");
+
+  return {
+    baseURL: `http://127.0.0.1:${address.port}/v1`,
+    close: () =>
+      new Promise((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()));
+      }),
+    waitForRequest: () =>
+      withTimeout(
+        request,
+        20_000,
+        "Timed out waiting for a Noumena mock model request",
+      ),
+  };
+}
+
+async function readJsonFileIfPresent(filePath) {
+  try {
+    return JSON.parse(await readFile(filePath, "utf8"));
+  } catch (error) {
+    if (error?.code === "ENOENT") return undefined;
+    throw error;
+  }
+}
+
+async function writeInstrumentedNoumenaPlugin(sessionRoot, name) {
+  const root = path.join(sessionRoot, name);
+  await mkdir(root, { recursive: true });
+  const markerID = randomUUID();
+  const loaderMarkerPath = path.join(root, `noumena-loader-${markerID}.json`);
+  const loaderFetchMarkerPath = path.join(
+    root,
+    `noumena-loader-fetch-${markerID}.json`,
+  );
+  const pluginPath = path.join(root, `instrumented-noumena-plugin-${markerID}.mjs`);
+  const compiledPluginURL = pathToFileURL(path.join(repoRoot, "dist", "index.js")).href;
+
+  await writeFile(
+    pluginPath,
+    [
+      'import { writeFile } from "node:fs/promises";',
+      `import NoumenaPlugin from ${JSON.stringify(compiledPluginURL)};`,
+      "",
+      "export default async function InstrumentedNoumenaPlugin(input, options) {",
+      "  const hooks = await NoumenaPlugin(input, options);",
+      "  if (!hooks.auth?.loader) throw new Error('Noumena auth loader is missing');",
+      "  const loader = hooks.auth.loader;",
+      "",
+      "  return {",
+      "    ...hooks,",
+      "    auth: {",
+      "      ...hooks.auth,",
+      "      async loader(...args) {",
+      "        const loaded = await loader(...args);",
+      "        await writeFile(",
+      `          ${JSON.stringify(loaderMarkerPath)},`,
+      "          JSON.stringify({",
+      "            invoked: true,",
+      "            hasFetch: typeof loaded?.fetch === 'function',",
+      "          }) + '\\n',",
+      "        );",
+      "",
+      "        if (typeof loaded?.fetch !== 'function') return loaded;",
+      "        return {",
+      "          ...loaded,",
+      "          async fetch(input, init) {",
+      `            await writeFile(${JSON.stringify(loaderFetchMarkerPath)}, "true\\n");`,
+      "            return loaded.fetch(input, init);",
+      "          },",
+      "        };",
+      "      },",
+      "    },",
+      "  };",
+      "}",
+      "",
+    ].join("\n"),
+  );
+
+  return { loaderFetchMarkerPath, loaderMarkerPath, pluginPath };
+}
+
+async function opencodeStoredAuthModelHeaders(sessionRoot, name, configContent) {
+  const mockModel = await startMockModelServer();
+  const instrumentation = await writeInstrumentedNoumenaPlugin(sessionRoot, name);
+  const mockConfig = {
+    ...configContent,
+    plugin: [instrumentation.pluginPath],
+    provider: {
+      ...configContent.provider,
+      noumena: {
+        ...configContent.provider?.noumena,
+        options: {
+          ...configContent.provider?.noumena?.options,
+          baseURL: mockModel.baseURL,
+        },
+      },
+    },
+  };
+
+  try {
+    return await withOpencodeServer(
+      sessionRoot,
+      name,
+      mockConfig,
+      {},
+      async ({ serverURL, getOutput }) => {
+        const setResponse = await fetch(`${serverURL}/auth/noumena`, {
+          method: "PUT",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ type: "api", key: apiKeyAuthSmokeKey }),
+        });
+        const setBody = await setResponse.text();
+        if (setResponse.status !== 200 || setBody !== "true") {
+          return {
+            createStatus: undefined,
+            loaderMarker: await readJsonFileIfPresent(instrumentation.loaderMarkerPath),
+            modelRequest: { headers: {}, method: "", url: "" },
+            promptStatus: undefined,
+            serverOutput: getOutput(),
+            setBody,
+            setStatus: setResponse.status,
+          };
+        }
+
+        const createResponse = await fetch(`${serverURL}/session`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({}),
+        });
+        const createBody = await createResponse.text();
+        const session = createBody ? JSON.parse(createBody) : undefined;
+        if (createResponse.status !== 200 || !session?.id) {
+          return {
+            createBody,
+            createStatus: createResponse.status,
+            loaderMarker: await readJsonFileIfPresent(instrumentation.loaderMarkerPath),
+            modelRequest: { headers: {}, method: "", url: "" },
+            promptStatus: undefined,
+            serverOutput: getOutput(),
+            setBody,
+            setStatus: setResponse.status,
+          };
+        }
+
+        const promptResponse = await fetch(`${serverURL}/session/${session.id}/prompt_async`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            model: {
+              modelID: "kimi-2.7-coder",
+              providerID: "noumena",
+            },
+            parts: [{ type: "text", text: "Noumena auth smoke test." }],
+          }),
+        });
+        const promptBody = await promptResponse.text();
+        if (promptResponse.status !== 204) {
+          return {
+            createBody,
+            createStatus: createResponse.status,
+            loaderMarker: await readJsonFileIfPresent(instrumentation.loaderMarkerPath),
+            modelRequest: { headers: {}, method: "", url: "" },
+            promptBody,
+            promptStatus: promptResponse.status,
+            serverOutput: getOutput(),
+            setBody,
+            setStatus: setResponse.status,
+          };
+        }
+
+        const modelRequest = await mockModel.waitForRequest();
+
+        return {
+          createBody,
+          createStatus: createResponse.status,
+          loaderFetchInvoked: Boolean(
+            await readFile(instrumentation.loaderFetchMarkerPath, "utf8").catch(
+              (error) => {
+                if (error?.code === "ENOENT") return "";
+                throw error;
+              },
+            ),
+          ),
+          loaderMarker: await readJsonFileIfPresent(instrumentation.loaderMarkerPath),
+          modelRequest,
+          promptBody,
+          promptStatus: promptResponse.status,
+          serverOutput: getOutput(),
+          setBody,
+          setStatus: setResponse.status,
+        };
+      },
+    );
+  } finally {
+    await mockModel.close();
   }
 }
 
@@ -636,6 +953,12 @@ async function main() {
       { ...smokeConfig, plugin: [repoRoot] },
     ),
   );
+  const storedAuthModelHeaders = await opencodeStoredAuthModelHeaders(
+    sessionRoot,
+    "local-plugin-stored-auth-model-headers",
+    smokeConfig,
+  );
+  assertNoumenaApiKeyAuthModelHeaders(storedAuthModelHeaders);
 
   const tarballPath = await packPackage(sessionRoot);
   await assertTarballInstall(sessionRoot, tarballPath);
@@ -673,6 +996,15 @@ async function main() {
   } else {
     console.log(
       "Verified noumena API-key auth prompt is absent without the plugin and present with local plugin loading.",
+    );
+  }
+  if (storedAuthModelHeaders.loaderFetchInvoked) {
+    console.log(
+      "Verified stored Noumena auth model traffic used the plugin loader fetch override and sent x-api-key without bearer auth.",
+    );
+  } else {
+    console.log(
+      "Verified stored Noumena auth invokes the plugin loader and final model traffic sends x-api-key without bearer auth; this opencode build applies its built-in Noumena fetch override after plugin loaders.",
     );
   }
   console.log(`Smoke artifacts: ${sessionRoot}`);

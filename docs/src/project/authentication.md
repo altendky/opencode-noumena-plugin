@@ -49,6 +49,13 @@ intentionally keep opencode's built-in password prompt because the optional
 API-method `authorize` callback receives custom prompt inputs, not the password
 value entered at that prompt.
 
+Stored-auth model-request smoke tests should use a local mock model endpoint, not
+Noumena production traffic. Current opencode builds that already include core
+Noumena header handling apply that core fetch override after external plugin
+auth loaders. In those builds, smoke can prove that stored auth invokes this
+plugin's loader and that the final request uses `x-api-key` without bearer auth,
+while unit tests remain the direct proof of this plugin's returned fetch helper.
+
 ## Environment Variables
 
 The planned environment variables are:
