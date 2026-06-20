@@ -14,6 +14,7 @@ const modelID = "noumena/kimi-2.7-coder";
 const apiModelID = "/data/models/hf/moonshotai__Kimi-K2.7-Code";
 const apiKeyAuthMethodLabel = "Noumena API key";
 const apiKeyAuthSmokeKey = "opencode-noumena-smoke-api-key";
+const oauthBrowserMethodLabel = "Noumena OAuth (browser)";
 const oauthAutoMethodLabel = "Noumena OAuth mock auto";
 const oauthAutoTimeoutMethodLabel = "Noumena OAuth mock auto timeout";
 const oauthAutoCancelledMethodLabel = "Noumena OAuth mock auto cancelled";
@@ -339,6 +340,12 @@ function assertNoumenaApiKeyAuthModelHeaders(result) {
 function assertNoumenaOAuthMethods(methods) {
   assert(
     methods?.noumena?.some(
+      (method) => method.type === "oauth" && method.label === oauthBrowserMethodLabel,
+    ),
+    "Expected provider auth methods to include the real browser OAuth method",
+  );
+  assert(
+    methods?.noumena?.some(
       (method) => method.type === "oauth" && method.label === oauthAutoMethodLabel,
     ),
     "Expected provider auth methods to include the mock OAuth auto method",
@@ -393,9 +400,10 @@ function assertNoumenaOAuthAuthPicker(result) {
   const output = stripAnsi(result.command.stdout + result.command.stderr);
   assert(
     output.includes("Login method") &&
+      output.includes(oauthBrowserMethodLabel) &&
       output.includes(oauthAutoMethodLabel) &&
       output.includes(oauthCodeMethodLabel),
-    `Expected auth login to expose mock OAuth methods:\n${redact(output)}`,
+    `Expected auth login to expose real and mock OAuth methods:\n${redact(output)}`,
   );
   assert(
     result.events.length === 0,
@@ -1514,7 +1522,7 @@ async function main() {
     );
   }
   console.log(
-    "Verified external-plugin Noumena OAuth methods appear in auth login, auto callbacks are invoked and persisted, failed auto callbacks resolve without hanging, and code callbacks persist OAuth credentials through public opencode routes.",
+    "Verified external-plugin Noumena OAuth methods appear in auth login, mock auto callbacks are invoked and persisted, failed auto callbacks resolve without hanging, and code callbacks persist OAuth credentials through public opencode routes.",
   );
   console.log(`Smoke artifacts: ${sessionRoot}`);
 }

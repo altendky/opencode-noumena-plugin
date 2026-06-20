@@ -93,14 +93,15 @@ prove the plugin loader's returned fetch is the final fetch implementation.
 Current local smoke coverage can exercise opencode's public external-plugin
 OAuth method runtime without real Noumena traffic. An instrumented plugin adds
 mock `auto` and `code` OAuth methods under provider ID `noumena`, verifies the
-CLI method picker exposes them, verifies selected `auto` login calls `authorize`
-before `callback` and persists returned OAuth credentials, verifies failed
-callbacks complete without hanging, and verifies public HTTP authorize/callback
-routes invoke a `code` callback and persist credentials.
+CLI method picker exposes them alongside the real browser OAuth method, verifies
+selected mock `auto` login calls `authorize` before `callback` and persists
+returned OAuth credentials, verifies failed callbacks complete without hanging,
+and verifies public HTTP authorize/callback routes invoke a `code` callback and
+persist credentials.
 
-This proves the public opencode runtime shape needed before wiring real Noumena
-OAuth methods. It does not prove Noumena's redirect allowlist, browser opening,
-hosted relay/manual behavior, token exchange execution, or token refresh.
+This proves the public opencode runtime shape used by the browser OAuth method.
+It does not prove Noumena's redirect allowlist, browser opening behavior, hosted
+relay/manual behavior, or token refresh.
 
 ## Core-Only PR Behavior
 

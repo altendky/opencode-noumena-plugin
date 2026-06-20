@@ -17,6 +17,7 @@ const NOUMENA_OAUTH_PKCE_METHOD = "S256";
 const NOUMENA_OAUTH_RANDOM_BYTE_LENGTH = 32;
 const NOUMENA_OAUTH_CALLBACK_PATH = "/callback";
 const NOUMENA_OAUTH_CALLBACK_TIMEOUT_MS = 5 * 60 * 1000;
+const NOUMENA_OAUTH_TOKEN_EXCHANGE_TIMEOUT_MS = 60 * 1000;
 const NOUMENA_OAUTH_CALLBACK_ADDRESSES = ["127.0.0.1", "::1"] as const;
 
 export interface NoumenaOAuthDefaults {
@@ -74,10 +75,25 @@ export interface NoumenaTokenExchangeRequestOptions {
   defaults?: NoumenaOAuthDefaults;
 }
 
+export interface NoumenaTokenExchangeOptions
+  extends NoumenaTokenExchangeRequestOptions {
+  fetch?: typeof globalThis.fetch;
+  now?: () => number;
+  timeoutMs?: number;
+}
+
 export interface NoumenaTokenExchangeRequest {
   url: string;
   init: RequestInit;
   body: URLSearchParams;
+}
+
+export interface NoumenaOAuthCredential {
+  access: string;
+  refresh: string;
+  expires: number;
+  accountId?: string;
+  enterpriseUrl?: string;
 }
 
 export interface NoumenaOAuthCallbackServerOptions {
@@ -355,6 +371,50 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+function assertJsonObject(value: unknown): asserts value is Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("Noumena OAuth token exchange returned invalid JSON");
+  }
+}
+
+function readRequiredStringField(
+  json: Record<string, unknown>,
+  field: string,
+): string {
+  const value = json[field];
+
+  if (typeof value !== "string" || value.length === 0) {
+    throw new Error(`Noumena OAuth token response is missing ${field}`);
+  }
+
+  return value;
+}
+
+function readOptionalStringField(
+  json: Record<string, unknown>,
+  ...fields: string[]
+): string | undefined {
+  for (const field of fields) {
+    const value = json[field];
+
+    if (typeof value === "string" && value.length > 0) {
+      return value;
+    }
+  }
+
+  return undefined;
+}
+
+function readExpiresIn(json: Record<string, unknown>): number {
+  const value = json.expires_in;
+
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
+    throw new Error("Noumena OAuth token response is missing expires_in");
+  }
+
+  return value;
+}
+
 export async function startNoumenaOAuthCallbackServer(
   options: NoumenaOAuthCallbackServerOptions,
 ): Promise<NoumenaOAuthCallbackServer> {
@@ -506,4 +566,75 @@ export function createNoumenaTokenExchangeRequest(
       body,
     },
   };
+}
+
+export async function exchangeNoumenaOAuthCode(
+  options: NoumenaTokenExchangeOptions,
+): Promise<NoumenaOAuthCredential> {
+  const request = createNoumenaTokenExchangeRequest(options);
+  const fetchImpl = options.fetch ?? globalThis.fetch;
+  const abortController = new AbortController();
+  let timedOut = false;
+  const timeout = setTimeout(() => {
+    timedOut = true;
+    abortController.abort();
+  }, options.timeoutMs ?? NOUMENA_OAUTH_TOKEN_EXCHANGE_TIMEOUT_MS);
+  timeout.unref?.();
+  let json: unknown;
+
+  try {
+    const response = await fetchImpl(request.url, {
+      ...request.init,
+      signal: abortController.signal,
+    });
+
+    if (!response.ok) {
+      throw new Error(
+        `Noumena OAuth token exchange failed with HTTP ${response.status}`,
+      );
+    }
+
+    try {
+      json = await response.json();
+    } catch (error) {
+      if (timedOut) {
+        throw error;
+      }
+
+      throw new Error("Noumena OAuth token exchange returned invalid JSON");
+    }
+  } catch (error) {
+    if (timedOut) {
+      throw new Error("Noumena OAuth token exchange timed out");
+    }
+
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+
+  assertJsonObject(json);
+  const access = readRequiredStringField(json, "access_token");
+  const refresh = readRequiredStringField(json, "refresh_token");
+  const expiresIn = readExpiresIn(json);
+  const credential: NoumenaOAuthCredential = {
+    access,
+    refresh,
+    expires: Math.floor((options.now ?? Date.now)() + expiresIn * 1000),
+  };
+  const accountId = readOptionalStringField(json, "account_id", "accountId");
+  const enterpriseUrl = readOptionalStringField(
+    json,
+    "enterprise_url",
+    "enterpriseUrl",
+  );
+
+  if (accountId !== undefined) {
+    credential.accountId = accountId;
+  }
+  if (enterpriseUrl !== undefined) {
+    credential.enterpriseUrl = enterpriseUrl;
+  }
+
+  return credential;
 }

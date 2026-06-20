@@ -1,5 +1,7 @@
 export const NOUMENA_PROVIDER_ID = "noumena";
 export const NOUMENA_PROVIDER_NAME = "Noumena";
+export const NOUMENA_API_KEY_METHOD_LABEL = "Noumena API key";
+export const NOUMENA_OAUTH_BROWSER_METHOD_LABEL = "Noumena OAuth (browser)";
 export const NOUMENA_API_KEY_ENV = "NOUMENA_API_KEY";
 export const NOUMENA_BASE_URL_ENV = "NOUMENA_BASE_URL";
 export const NOUMENA_ISSUER_BASE_URL_ENV = "NOUMENA_ISSUER_BASE_URL";

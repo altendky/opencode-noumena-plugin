@@ -9,6 +9,7 @@ import {
   createNoumenaPkceChallenge,
   createNoumenaPkcePair,
   createNoumenaTokenExchangeRequest,
+  exchangeNoumenaOAuthCode,
   formatNoumenaLoopbackRedirectURI,
   parseNoumenaOAuthCallback,
   selectNoumenaLoopbackAddress,
@@ -234,6 +235,74 @@ describe("Noumena OAuth defaults", () => {
     expect(request.body.get("client_id")).toBe("noumena-code");
     expect(request.body.get("code_verifier")).toBe("pkce-verifier");
     expect(request.body.has("refresh_token")).toBe(false);
+  });
+
+  it("exchanges token responses into opencode OAuth credential fields", async () => {
+    const fetchMock = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const headers = new Headers(init?.headers);
+
+      expect(input).toBe("https://issuer.noumena.test/oauth/token");
+      expect(init?.method).toBe("POST");
+      expect(headers.get("anthropic-beta")).toBe("oauth-2025-04-20");
+      expect(init?.body).toBeInstanceOf(URLSearchParams);
+
+      const body = init?.body as URLSearchParams;
+      expect(body.get("code")).toBe("authorization-code");
+      expect(body.get("code_verifier")).toBe("pkce-verifier");
+
+      return new Response(
+        JSON.stringify({
+          access_token: "access-token",
+          refresh_token: "refresh-token",
+          expires_in: 60,
+          account_id: "account-id",
+        }),
+        { headers: { "content-type": "application/json" } },
+      );
+    };
+
+    await expect(
+      exchangeNoumenaOAuthCode({
+        code: "authorization-code",
+        codeVerifier: "pkce-verifier",
+        defaults: createNoumenaOAuthDefaults({
+          NOUMENA_ISSUER_BASE_URL: "https://issuer.noumena.test",
+        }),
+        fetch: fetchMock,
+        now: () => 1_000,
+        redirectURI: "http://127.0.0.1:49152/callback",
+      }),
+    ).resolves.toEqual({
+      access: "access-token",
+      refresh: "refresh-token",
+      expires: 61_000,
+      accountId: "account-id",
+    });
+  });
+
+  it("times out token exchange fetches that do not resolve", async () => {
+    const fetchMock = async (_input: RequestInfo | URL, init?: RequestInit) => {
+      return await new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener(
+          "abort",
+          () => reject(new DOMException("Aborted", "AbortError")),
+          { once: true },
+        );
+      });
+    };
+
+    await expect(
+      exchangeNoumenaOAuthCode({
+        code: "authorization-code",
+        codeVerifier: "pkce-verifier",
+        defaults: createNoumenaOAuthDefaults({
+          NOUMENA_ISSUER_BASE_URL: "https://issuer.noumena.test",
+        }),
+        fetch: fetchMock,
+        redirectURI: "http://127.0.0.1:49152/callback",
+        timeoutMs: 1,
+      }),
+    ).rejects.toThrow("Noumena OAuth token exchange timed out");
   });
 });
 

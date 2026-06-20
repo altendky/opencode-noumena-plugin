@@ -124,13 +124,15 @@ Acceptance criteria:
 - Tests cover URL construction, IPv4 and IPv6 redirect URI formatting, state
   validation, callback failure handling, and token exchange request shape.
 
-Current helper coverage implements defaults, PKCE S256 verifier/challenge
-generation, OAuth state generation, authorization URL construction, explicit
-loopback address selection and redirect URI formatting, callback state/error/code
-parsing, token-exchange request construction with the Noumena beta header, and a
-local loopback callback server that validates state, renders minimal
-success/failure pages, and closes after success, failure, timeout, or
-cancellation.
+Current implementation covers defaults, PKCE S256 verifier/challenge generation,
+OAuth state generation, authorization URL construction, explicit loopback address
+selection and redirect URI formatting, callback state/error/code parsing,
+token-exchange request construction and timeout-bounded execution with the
+Noumena beta header, and a local loopback callback server that validates state,
+renders minimal success/failure pages, and closes after success, failure,
+timeout, or cancellation. The browser `auto` auth method is wired through the
+public external-plugin API and turns a successful callback code into opencode
+OAuth credentials under provider ID `noumena`.
 Current smoke coverage uses an instrumented local plugin that wraps the compiled
 plugin config hook and adds mock OAuth methods under provider ID `noumena`. It
 proves current opencode external-plugin OAuth methods appear in
@@ -140,12 +142,12 @@ proves current opencode external-plugin OAuth methods appear in
 authorize/callback routes invoke a `code` callback and persist returned OAuth
 credentials. This uses only local/mock URLs and marker files, with no Noumena
 traffic.
-Browser/manual auth-method wiring, browser opening or displayed instructions,
-hosted relay/manual login, paste-code login, token exchange execution, and real
-Noumena redirect allowlist verification are not wired yet. The public plugin
-OAuth callback contract does not expose a cancellation signal; plugin-owned
-timeout or cancellation handling must resolve the callback as failed rather than
-expecting opencode to interrupt it.
+Browser opening is delegated to opencode's public OAuth flow, hosted
+relay/manual login, paste-code login, token refresh, OAuth auth-loader behavior,
+and real Noumena redirect allowlist verification are not wired yet. The public
+plugin OAuth callback contract does not expose a cancellation signal;
+plugin-owned timeout or cancellation handling must resolve the callback as failed
+rather than expecting opencode to interrupt it.
 
 ## Phase 5: Auth Loader
 

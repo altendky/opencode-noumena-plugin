@@ -1,6 +1,12 @@
-import type { PluginInput } from "@opencode-ai/plugin";
+import { createServer } from "node:http";
+
+import type { AuthHook, PluginInput } from "@opencode-ai/plugin";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { NOUMENA_PROVIDER_ID } from "../src/config.js";
+import {
+  NOUMENA_API_KEY_METHOD_LABEL,
+  NOUMENA_OAUTH_BROWSER_METHOD_LABEL,
+  NOUMENA_PROVIDER_ID,
+} from "../src/config.js";
 import NoumenaPlugin from "../src/index.js";
 
 async function loadAuthHook() {
@@ -12,21 +18,97 @@ async function loadAuthHook() {
   return hooks.auth;
 }
 
+function getBrowserOAuthMethod(auth: AuthHook) {
+  const method = auth.methods.find(
+    (candidate) =>
+      candidate.type === "oauth" &&
+      candidate.label === NOUMENA_OAUTH_BROWSER_METHOD_LABEL,
+  );
+
+  if (!method || method.type !== "oauth") {
+    throw new Error("Noumena browser OAuth method was not registered");
+  }
+
+  return method;
+}
+
+interface MockTokenRequest {
+  body: string;
+  headers: Headers;
+  method: string;
+  url: string;
+}
+
+async function startMockTokenServer() {
+  let resolveRequest: (request: MockTokenRequest) => void = () => {};
+  const request = new Promise<MockTokenRequest>((resolve) => {
+    resolveRequest = resolve;
+  });
+  const server = createServer(async (req, res) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) {
+      chunks.push(Buffer.from(chunk));
+    }
+
+    resolveRequest({
+      body: Buffer.concat(chunks).toString("utf8"),
+      headers: new Headers(req.headers as HeadersInit),
+      method: req.method ?? "",
+      url: req.url ?? "",
+    });
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(
+      JSON.stringify({
+        access_token: "mock-access-token",
+        refresh_token: "mock-refresh-token",
+        expires_in: 3600,
+        account_id: "mock-account",
+        enterprise_url: "https://enterprise.noumena.test",
+      }),
+    );
+  });
+
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const address = server.address();
+  if (!address || typeof address === "string") {
+    throw new Error("Mock token server did not bind a TCP port");
+  }
+
+  return {
+    issuerBaseURL: `http://127.0.0.1:${address.port}`,
+    waitForRequest: () => request,
+    close: () =>
+      new Promise<void>((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()));
+      }),
+  };
+}
+
 describe("Noumena auth hook", () => {
   afterEach(() => {
+    vi.unstubAllEnvs();
     vi.unstubAllGlobals();
   });
 
-  it("registers a plugin-owned stored API-key auth method", async () => {
+  it("registers plugin-owned API-key and browser OAuth auth methods", async () => {
     const auth = await loadAuthHook();
 
     expect(auth.provider).toBe(NOUMENA_PROVIDER_ID);
-    expect(auth.methods).toEqual([
-      {
-        type: "api",
-        label: "Noumena API key",
-      },
-    ]);
+    expect(auth.methods).toContainEqual({
+      type: "api",
+      label: NOUMENA_API_KEY_METHOD_LABEL,
+    });
+    expect(auth.methods).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: "oauth",
+          label: NOUMENA_OAUTH_BROWSER_METHOD_LABEL,
+        }),
+      ]),
+    );
   });
 
   it("loads stored API keys into an x-api-key fetch override", async () => {
@@ -69,5 +151,98 @@ describe("Noumena auth hook", () => {
     expect(headers.get("authorization")).toBeNull();
     expect(headers.get("x-api-key")).toBe("stored-noumena-key");
     expect(headers.get("content-type")).toBe("application/json");
+  });
+
+  it("exchanges a browser OAuth callback code into opencode OAuth credentials", async () => {
+    const tokenServer = await startMockTokenServer();
+    vi.stubEnv("NOUMENA_ISSUER_BASE_URL", tokenServer.issuerBaseURL);
+    vi.stubEnv("NOUMENA_OAUTH_WEB_BASE_URL", "https://auth.noumena.test");
+    vi.stubEnv("NOUMENA_OAUTH_CLIENT_ID", "mock-client-id");
+    const auth = await loadAuthHook();
+    const method = getBrowserOAuthMethod(auth);
+
+    try {
+      const authorization = await method.authorize();
+      const authorizationURL = new URL(authorization.url);
+      const redirectURI = authorizationURL.searchParams.get("redirect_uri");
+      const state = authorizationURL.searchParams.get("state");
+
+      expect(authorization.method).toBe("auto");
+      if (authorization.method !== "auto") {
+        throw new Error("Expected the Noumena browser OAuth method to use auto mode");
+      }
+      expect(`${authorizationURL.origin}${authorizationURL.pathname}`).toBe(
+        "https://auth.noumena.test/oauth/authorize",
+      );
+      expect(authorizationURL.searchParams.get("client_id")).toBe(
+        "mock-client-id",
+      );
+      expect(redirectURI).toMatch(/^http:\/\/(?:127\.0\.0\.1|\[::1])\:\d+\/callback$/);
+      expect(state).toBeTruthy();
+      expect(
+        authorizationURL.searchParams.get("code_challenge_method"),
+      ).toBe("S256");
+
+      if (!redirectURI || !state) {
+        throw new Error("Authorization URL did not include redirect_uri and state");
+      }
+
+      const callback = authorization.callback();
+      const browserResponse = await fetch(
+        `${redirectURI}?code=mock-authorization-code&state=${state}`,
+      );
+
+      expect(browserResponse.status).toBe(200);
+      await expect(callback).resolves.toEqual({
+        type: "success",
+        provider: NOUMENA_PROVIDER_ID,
+        access: "mock-access-token",
+        refresh: "mock-refresh-token",
+        expires: expect.any(Number),
+        accountId: "mock-account",
+        enterpriseUrl: "https://enterprise.noumena.test",
+      });
+
+      const tokenRequest = await tokenServer.waitForRequest();
+      const body = new URLSearchParams(tokenRequest.body);
+
+      expect(tokenRequest.method).toBe("POST");
+      expect(tokenRequest.url).toBe("/oauth/token");
+      expect(tokenRequest.headers.get("anthropic-beta")).toBe(
+        "oauth-2025-04-20",
+      );
+      expect(body.get("grant_type")).toBe("authorization_code");
+      expect(body.get("code")).toBe("mock-authorization-code");
+      expect(body.get("redirect_uri")).toBe(redirectURI);
+      expect(body.get("client_id")).toBe("mock-client-id");
+      expect(body.get("code_verifier")).toBeTruthy();
+    } finally {
+      await tokenServer.close();
+    }
+  });
+
+  it("returns failed when browser OAuth callback validation fails", async () => {
+    vi.stubEnv("NOUMENA_OAUTH_WEB_BASE_URL", "https://auth.noumena.test");
+    const auth = await loadAuthHook();
+    const method = getBrowserOAuthMethod(auth);
+    const authorization = await method.authorize();
+    if (authorization.method !== "auto") {
+      throw new Error("Expected the Noumena browser OAuth method to use auto mode");
+    }
+    const authorizationURL = new URL(authorization.url);
+    const redirectURI = authorizationURL.searchParams.get("redirect_uri");
+
+    if (!redirectURI) {
+      throw new Error("Authorization URL did not include redirect_uri");
+    }
+
+    const callback = authorization.callback();
+    const browserResponse = await fetch(
+      `${redirectURI}?code=mock-authorization-code&state=attacker-state`,
+    );
+
+    expect(browserResponse.status).toBe(400);
+    await expect(callback).resolves.toEqual({ type: "failed" });
+    await expect(fetch(redirectURI)).rejects.toThrow();
   });
 });

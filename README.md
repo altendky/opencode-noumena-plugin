@@ -17,10 +17,11 @@ Package scaffold is in place.
 The repository now contains a TypeScript-authored npm package that builds to
 compiled ESM JavaScript under `dist/`.
 
-Runtime provider registration, opencode authentication methods, and opencode
-smoke tests are still pending implementation.
-The current package exports a minimal plugin entry plus initial pure helpers for
-Noumena defaults and request-header normalization.
+Runtime provider registration, stored API-key authentication, browser OAuth
+method wiring, request-header normalization helpers, and local/mock opencode
+smoke tests are in place.
+Hosted relay/manual OAuth, paste-code fallback, OAuth auth-loader refresh, and
+env-only API-key fetch override work remain pending.
 
 ## Intended Use
 

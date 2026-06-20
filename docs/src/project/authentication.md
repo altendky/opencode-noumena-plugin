@@ -20,11 +20,14 @@ The planned flow is:
 7. Store the OAuth credential through opencode's auth client.
 
 The current implementation includes pure helpers for steps 1 through 4, callback
-parsing, token-exchange request construction, and a local loopback callback
-server helper that validates state, renders minimal success/failure pages, and
-cleans up after success, failure, timeout, or cancellation. It does not yet wire
-an opencode auth method, open a browser, exchange tokens, or persist OAuth
-credentials.
+parsing, token-exchange request construction and timeout-bounded execution, and a
+local loopback callback server helper that validates state, renders minimal
+success/failure pages, and cleans up after success, failure, timeout, or
+cancellation. The browser `auto` opencode auth method is wired and returns OAuth
+credentials for opencode to persist after a successful mocked token exchange. It
+does not yet implement hosted relay/manual login, paste-code login, token
+refresh, OAuth auth-loader behavior, or real Noumena redirect allowlist
+verification.
 
 The public `@opencode-ai/plugin` types expose OAuth auth methods with `auto` and
 `code` callbacks. Current smoke coverage uses an instrumented local plugin and
