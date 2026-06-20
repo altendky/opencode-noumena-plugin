@@ -12,6 +12,8 @@ import {
 
 export type Environment = Record<string, string | undefined>;
 export type NoumenaProviderDefaults = NonNullable<Config["provider"]>[string];
+type NoumenaProviderModels = NonNullable<NoumenaProviderDefaults["models"]>;
+type NoumenaProviderModel = NoumenaProviderModels[string];
 
 export function resolveNoumenaBaseURL(
   env: Environment = process.env,
@@ -48,4 +50,73 @@ export function createNoumenaProviderDefaults(
   } satisfies NoumenaProviderDefaults;
 
   return provider;
+}
+
+function mergeNoumenaModelDefaults(
+  defaults: NoumenaProviderModel,
+  override: NoumenaProviderModel,
+): NoumenaProviderModel {
+  const merged = {
+    ...defaults,
+    ...override,
+  };
+  const limit = defaults.limit ?? override.limit;
+
+  if (limit) {
+    merged.limit = {
+      ...limit,
+      ...override.limit,
+    };
+  }
+
+  return merged;
+}
+
+function mergeNoumenaProviderDefaults(
+  defaults: NoumenaProviderDefaults,
+  override: NoumenaProviderDefaults,
+): NoumenaProviderDefaults {
+  const models = {
+    ...defaults.models,
+    ...override.models,
+  };
+  const defaultKimiModel = defaults.models?.[NOUMENA_MODEL_ID];
+  const overrideKimiModel = override.models?.[NOUMENA_MODEL_ID];
+
+  if (defaultKimiModel && overrideKimiModel) {
+    models[NOUMENA_MODEL_ID] = mergeNoumenaModelDefaults(
+      defaultKimiModel,
+      overrideKimiModel,
+    );
+  }
+
+  const merged = {
+    ...defaults,
+    ...override,
+    options: {
+      ...defaults.options,
+      ...override.options,
+    },
+    models,
+  };
+  const env = override.env ?? defaults.env;
+
+  if (env) {
+    merged.env = env;
+  }
+
+  return merged;
+}
+
+export function applyNoumenaProviderDefaults(
+  cfg: Config,
+  env: Environment = process.env,
+): void {
+  const defaults = createNoumenaProviderDefaults(env);
+
+  cfg.provider ??= {};
+  const override = cfg.provider[NOUMENA_PROVIDER_ID];
+  cfg.provider[NOUMENA_PROVIDER_ID] = override
+    ? mergeNoumenaProviderDefaults(defaults, override)
+    : defaults;
 }
