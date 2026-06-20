@@ -19,6 +19,11 @@ The planned flow is:
 6. Exchange the code for access and refresh tokens.
 7. Store the OAuth credential through opencode's auth client.
 
+The current implementation only includes pure helpers for steps 1 through 4 and
+for parsing the callback and constructing the token-exchange request. It does not
+yet start a callback server, open a browser, exchange tokens, or persist OAuth
+credentials.
+
 The callback server must not bind to or generate redirect URLs containing
 `localhost`.
 It should prefer `127.0.0.1`, use `::1` only when IPv4 is unavailable, and format

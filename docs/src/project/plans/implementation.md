@@ -124,6 +124,17 @@ Acceptance criteria:
 - Tests cover URL construction, IPv4 and IPv6 redirect URI formatting, state
   validation, callback failure handling, and token exchange request shape.
 
+Current pure helper coverage implements defaults, PKCE S256 verifier/challenge
+generation, OAuth state generation, authorization URL construction, explicit
+loopback address selection and redirect URI formatting, callback state/error/code
+parsing, and token-exchange request construction with the Noumena beta header.
+Browser callback server lifecycle, rendered success/failure pages, hosted
+relay/manual login, paste-code login, credential persistence, and real Noumena
+redirect allowlist verification are not wired yet. The current safe blocker for
+login wiring is confirming a public external-plugin auth method shape that can own
+browser/manual prompting, callback-server lifecycle, token exchange, and stored
+OAuth credential persistence without depending on opencode core internals.
+
 ## Phase 5: Auth Loader
 
 Implement `auth.loader` for stored OAuth and API-key credentials.
