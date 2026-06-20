@@ -4,28 +4,48 @@ Noumena provider plugin for opencode.
 
 ## What This Is
 
-This repository is for an external opencode plugin that packages the useful parts
-of [anomalyco/opencode#33021](https://github.com/anomalyco/opencode/pull/33021)
-without carrying a patched opencode build.
+This is an external opencode plugin that packages the public-plugin-compatible
+parts of
+[anomalyco/opencode#33021](https://github.com/anomalyco/opencode/pull/33021)
+without requiring a patched opencode build.
 
-The intended plugin will register Noumena as an opencode provider, expose Noumena
-authentication methods, and normalize request headers for Noumena's API contract.
+The plugin registers Noumena as an opencode provider, adds the Noumena Kimi
+coding model, exposes Noumena authentication methods, and normalizes request
+headers for Noumena's API contract.
 
 ## Status
 
-Package scaffold is in place.
-The repository now contains a TypeScript-authored npm package that builds to
-compiled ESM JavaScript under `dist/`.
+This package is not published yet.
 
-Runtime provider registration, stored API-key authentication, browser OAuth
-method wiring, request-header normalization helpers, and local/mock opencode
-smoke tests are in place.
-Hosted relay/manual OAuth, paste-code fallback, OAuth auth-loader refresh, and
-env-only API-key fetch override work remain pending.
+The current implementation is a TypeScript-authored npm package that builds to
+compiled ESM JavaScript under `dist/` and uses only the public
+`@opencode-ai/plugin` API.
 
-## Intended Use
+Current local and mock-only coverage verifies:
 
-The expected installed configuration will be:
+- Local path plugin loading.
+- Packed tarball plugin loading.
+- Installed tarball import of the compiled `dist/index.js` entry.
+- Noumena provider and model metadata injection.
+- Stored API-key login and model-request headers.
+- Env-only `NOUMENA_API_KEY` model-request headers.
+- Browser OAuth against a local mock authorize/token endpoint.
+- Public external-plugin OAuth method discovery and callback persistence.
+
+Open before first publish:
+
+- Confirm implemented defaults still match actual `ncode` behavior.
+- Determine the minimum supported opencode version and add `engines.opencode`.
+- Add CI for build, tests, pack dry-run, and tarball install/import smoke.
+- Verify the real Noumena redirect allowlist for explicit loopback IP callbacks.
+- Decide whether hosted relay/manual OAuth or paste-code login can use public
+  plugin APIs.
+- Add smoke coverage for OAuth token refresh.
+- Get explicit publish approval, cut a version, tag, and publish.
+
+## Usage
+
+After publish, add the package to opencode config:
 
 ```json
 {
@@ -34,26 +54,122 @@ The expected installed configuration will be:
 }
 ```
 
-After installation, users should be able to authenticate with either Noumena OAuth
-or a Noumena API key, then select the Noumena Kimi coding model from opencode.
+During local development, load this checkout directly:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugin": ["/path/to/opencode-noumena-plugin"]
+}
+```
+
+opencode loads plugins at startup. Restart opencode after changing plugin files
+or plugin config.
+
+Select the default Noumena model with:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugin": ["opencode-noumena-plugin"],
+  "model": "noumena/kimi-2.7-coder"
+}
+```
+
+The plugin maps `noumena/kimi-2.7-coder` to Noumena's API model ID
+`/data/models/hf/moonshotai__Kimi-K2.7-Code`, display name `Kimi 2.7 Coder`,
+context limit `200000`, and output limit `256000`.
+Pricing is intentionally omitted until Noumena provides official pricing.
+
+## Authentication
+
+Use opencode's provider login flow:
+
+```sh
+opencode auth login --provider noumena
+```
+
+The plugin currently exposes:
+
+- `Noumena OAuth (browser)` for browser OAuth with PKCE and an explicit loopback
+  IP callback server.
+- `Noumena API key` for stored API-key auth.
+- `NOUMENA_API_KEY` for env-only API-key auth without stored credentials.
+
+Stored API keys and env-only API keys are sent as `x-api-key`, never bearer auth.
+Stored OAuth credentials are sent as bearer auth with Noumena's OAuth beta
+header. Expired stored OAuth credentials refresh lazily before model requests,
+and concurrent refreshes are coalesced inside one plugin process.
+
+The public SDK `auth.set` type available to plugins does not currently expose an
+`accountId` field for refresh persistence. Refreshed credentials therefore write
+only the public SDK OAuth fields until a compatible public path is confirmed.
+
+## Environment
+
+| Variable | Purpose |
+| -------- | ------- |
+| `NOUMENA_API_KEY` | Direct API-key authentication. |
+| `NOUMENA_BASE_URL` | Override Noumena inference base URL. |
+| `NOUMENA_ISSUER_BASE_URL` | Override OAuth token issuer for tests or staging. |
+| `NOUMENA_OAUTH_WEB_BASE_URL` | Override OAuth authorization host for tests. |
+| `NOUMENA_OAUTH_CLIENT_ID` | Override OAuth client ID for tests or staging. |
+
+## Compatibility
+
+The minimum supported opencode version is not determined yet, so the package does
+not declare `engines.opencode`.
+Current local smoke coverage has been run against the development opencode CLI
+available in this workspace, observed as `0.0.0-dev-202606182233`.
+
+Before publish, compatibility smoke tests should prove the supported opencode
+range and the package should document that range here.
 
 ## Scope
 
-The plugin is expected to support:
+The plugin supports:
 
 - Provider registration for `noumena`.
-- The current Noumena Kimi coding model entry.
+- The current Noumena Kimi coding model entry, with unknown pricing.
 - OAuth browser login with explicit loopback IP callbacks.
-- OAuth hosted relay/manual login and paste-code fallback where feasible.
+- Lazy stored OAuth token refresh.
 - Stored API-key login.
 - `NOUMENA_API_KEY` environment variable authentication.
 - `NOUMENA_BASE_URL` overrides for testing or non-production deployments.
 - Header normalization for OAuth and API-key requests.
 
-The plugin is not expected to support opencode core-only behavior that is not
-available through the public plugin API.
-That includes the PR's core `Integration` v2 registration and native-runtime
-allowlisting unless opencode exposes suitable plugin hooks later.
+Current limitations:
+
+- Hosted relay/manual OAuth and paste-code login are not implemented yet.
+- Real Noumena redirect allowlist compatibility for explicit loopback IP callback
+  URIs has not been verified.
+- Actual browser opening is delegated to opencode's public OAuth flow and is not
+  directly asserted by the smoke suite.
+- OAuth token refresh has unit coverage but not smoke coverage.
+- Cross-process OAuth refresh races are documented but not locked.
+- Current opencode development builds with built-in Noumena header handling may
+  apply a core fetch override after external plugin auth loaders. In that case,
+  smoke proves the plugin loader was invoked and final headers are correct, while
+  unit tests remain the direct proof of the plugin loader's returned fetch helper.
+- Core-only behavior from the source PR is not implemented unless opencode exposes
+  public plugin APIs for it. This includes core `Integration` v2 registration and
+  native-runtime provider allowlisting.
+
+## Development
+
+Local checks:
+
+```sh
+mise exec -- npm run build
+mise exec -- npm run typecheck
+mise exec -- npm test
+mise exec -- npm run test:smoke
+mise exec -- npm run pack:dry-run
+```
+
+The smoke suite uses temporary opencode config/auth storage, local mock OAuth and
+model endpoints, and redacted output. It must not send real Noumena traffic or
+print tokens/API keys.
 
 ## Project Documentation
 

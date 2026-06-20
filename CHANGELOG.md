@@ -18,3 +18,20 @@ once releases begin.
 - Initial Noumena provider, OAuth, and request-header helper modules with Vitest
   coverage.
 - Repository tooling configs for `mise`, pre-commit, markdownlint, and lychee.
+- Noumena provider registration for `kimi-2.7-coder` with `ncode`-aligned model
+  defaults and unknown pricing.
+- Stored Noumena API-key auth that sends `x-api-key` instead of bearer auth.
+- Env-only `NOUMENA_API_KEY` fetch override coverage for model requests without
+  stored auth.
+- Browser OAuth method with PKCE, explicit loopback IP callbacks, state
+  validation, token exchange, and local mock issuer smoke coverage.
+- Stored OAuth auth-loader support with lazy refresh, refresh-token preservation,
+  persistence through the public SDK client, and in-process refresh coalescing.
+- Local-only opencode smoke coverage for local plugin loading, packed tarball
+  loading, installed tarball import, auth method discovery, mock model headers,
+  and mocked OAuth callback flows.
+
+### Changed
+
+- Updated the README from planned wording to current usage, compatibility status,
+  auth modes, smoke coverage, and known release-readiness gaps.
