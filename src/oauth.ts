@@ -82,6 +82,18 @@ export interface NoumenaTokenExchangeOptions
   timeoutMs?: number;
 }
 
+export interface NoumenaTokenRefreshRequestOptions {
+  refreshToken: string;
+  defaults?: NoumenaOAuthDefaults;
+}
+
+export interface NoumenaTokenRefreshOptions
+  extends NoumenaTokenRefreshRequestOptions {
+  fetch?: typeof globalThis.fetch;
+  now?: () => number;
+  timeoutMs?: number;
+}
+
 export interface NoumenaTokenExchangeRequest {
   url: string;
   init: RequestInit;
@@ -371,9 +383,12 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function assertJsonObject(value: unknown): asserts value is Record<string, unknown> {
+function assertJsonObject(
+  value: unknown,
+  operation: string,
+): asserts value is Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
-    throw new Error("Noumena OAuth token exchange returned invalid JSON");
+    throw new Error(`Noumena OAuth token ${operation} returned invalid JSON`);
   }
 }
 
@@ -413,6 +428,110 @@ function readExpiresIn(json: Record<string, unknown>): number {
   }
 
   return value;
+}
+
+function readRefreshTokenField(
+  json: Record<string, unknown>,
+  fallback?: string | undefined,
+): string {
+  if (Object.hasOwn(json, "refresh_token")) {
+    return readRequiredStringField(json, "refresh_token");
+  }
+
+  if (fallback !== undefined) {
+    return fallback;
+  }
+
+  return readRequiredStringField(json, "refresh_token");
+}
+
+interface NoumenaTokenResponseOptions {
+  now?: (() => number) | undefined;
+  refreshFallback?: string | undefined;
+}
+
+interface NoumenaTokenFetchOptions {
+  fetch?: typeof globalThis.fetch;
+  timeoutMs?: number;
+}
+
+function createNoumenaOAuthCredentialFromTokenResponse(
+  json: Record<string, unknown>,
+  options: NoumenaTokenResponseOptions,
+): NoumenaOAuthCredential {
+  const access = readRequiredStringField(json, "access_token");
+  const refresh = readRefreshTokenField(json, options.refreshFallback);
+  const expiresIn = readExpiresIn(json);
+  const credential: NoumenaOAuthCredential = {
+    access,
+    refresh,
+    expires: Math.floor((options.now ?? Date.now)() + expiresIn * 1000),
+  };
+  const accountId = readOptionalStringField(json, "account_id", "accountId");
+  const enterpriseUrl = readOptionalStringField(
+    json,
+    "enterprise_url",
+    "enterpriseUrl",
+  );
+
+  if (accountId !== undefined) {
+    credential.accountId = accountId;
+  }
+  if (enterpriseUrl !== undefined) {
+    credential.enterpriseUrl = enterpriseUrl;
+  }
+
+  return credential;
+}
+
+async function fetchNoumenaOAuthTokenResponse(
+  request: NoumenaTokenExchangeRequest,
+  options: NoumenaTokenFetchOptions,
+  operation: string,
+): Promise<Record<string, unknown>> {
+  const fetchImpl = options.fetch ?? globalThis.fetch;
+  const abortController = new AbortController();
+  let timedOut = false;
+  const timeout = setTimeout(() => {
+    timedOut = true;
+    abortController.abort();
+  }, options.timeoutMs ?? NOUMENA_OAUTH_TOKEN_EXCHANGE_TIMEOUT_MS);
+  timeout.unref?.();
+  let json: unknown;
+
+  try {
+    const response = await fetchImpl(request.url, {
+      ...request.init,
+      signal: abortController.signal,
+    });
+
+    if (!response.ok) {
+      throw new Error(
+        `Noumena OAuth token ${operation} failed with HTTP ${response.status}`,
+      );
+    }
+
+    try {
+      json = await response.json();
+    } catch (error) {
+      if (timedOut) {
+        throw error;
+      }
+
+      throw new Error(`Noumena OAuth token ${operation} returned invalid JSON`);
+    }
+  } catch (error) {
+    if (timedOut) {
+      throw new Error(`Noumena OAuth token ${operation} timed out`);
+    }
+
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+
+  assertJsonObject(json, operation);
+  return json;
 }
 
 export async function startNoumenaOAuthCallbackServer(
@@ -568,73 +687,49 @@ export function createNoumenaTokenExchangeRequest(
   };
 }
 
+export function createNoumenaTokenRefreshRequest(
+  options: NoumenaTokenRefreshRequestOptions,
+): NoumenaTokenExchangeRequest {
+  const defaults = options.defaults ?? createNoumenaOAuthDefaults();
+  const body = new URLSearchParams({
+    grant_type: "refresh_token",
+    refresh_token: options.refreshToken,
+    client_id: defaults.clientId,
+  });
+
+  return {
+    url: defaults.tokenUrl,
+    body,
+    init: {
+      method: "POST",
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        "anthropic-beta": defaults.betaHeader,
+      },
+      body,
+    },
+  };
+}
+
 export async function exchangeNoumenaOAuthCode(
   options: NoumenaTokenExchangeOptions,
 ): Promise<NoumenaOAuthCredential> {
   const request = createNoumenaTokenExchangeRequest(options);
-  const fetchImpl = options.fetch ?? globalThis.fetch;
-  const abortController = new AbortController();
-  let timedOut = false;
-  const timeout = setTimeout(() => {
-    timedOut = true;
-    abortController.abort();
-  }, options.timeoutMs ?? NOUMENA_OAUTH_TOKEN_EXCHANGE_TIMEOUT_MS);
-  timeout.unref?.();
-  let json: unknown;
+  const json = await fetchNoumenaOAuthTokenResponse(request, options, "exchange");
 
-  try {
-    const response = await fetchImpl(request.url, {
-      ...request.init,
-      signal: abortController.signal,
-    });
+  return createNoumenaOAuthCredentialFromTokenResponse(json, {
+    now: options.now,
+  });
+}
 
-    if (!response.ok) {
-      throw new Error(
-        `Noumena OAuth token exchange failed with HTTP ${response.status}`,
-      );
-    }
+export async function refreshNoumenaOAuthToken(
+  options: NoumenaTokenRefreshOptions,
+): Promise<NoumenaOAuthCredential> {
+  const request = createNoumenaTokenRefreshRequest(options);
+  const json = await fetchNoumenaOAuthTokenResponse(request, options, "refresh");
 
-    try {
-      json = await response.json();
-    } catch (error) {
-      if (timedOut) {
-        throw error;
-      }
-
-      throw new Error("Noumena OAuth token exchange returned invalid JSON");
-    }
-  } catch (error) {
-    if (timedOut) {
-      throw new Error("Noumena OAuth token exchange timed out");
-    }
-
-    throw error;
-  } finally {
-    clearTimeout(timeout);
-  }
-
-  assertJsonObject(json);
-  const access = readRequiredStringField(json, "access_token");
-  const refresh = readRequiredStringField(json, "refresh_token");
-  const expiresIn = readExpiresIn(json);
-  const credential: NoumenaOAuthCredential = {
-    access,
-    refresh,
-    expires: Math.floor((options.now ?? Date.now)() + expiresIn * 1000),
-  };
-  const accountId = readOptionalStringField(json, "account_id", "accountId");
-  const enterpriseUrl = readOptionalStringField(
-    json,
-    "enterprise_url",
-    "enterpriseUrl",
-  );
-
-  if (accountId !== undefined) {
-    credential.accountId = accountId;
-  }
-  if (enterpriseUrl !== undefined) {
-    credential.enterpriseUrl = enterpriseUrl;
-  }
-
-  return credential;
+  return createNoumenaOAuthCredentialFromTokenResponse(json, {
+    now: options.now,
+    refreshFallback: options.refreshToken,
+  });
 }

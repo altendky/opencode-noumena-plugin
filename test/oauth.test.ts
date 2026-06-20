@@ -9,9 +9,11 @@ import {
   createNoumenaPkceChallenge,
   createNoumenaPkcePair,
   createNoumenaTokenExchangeRequest,
+  createNoumenaTokenRefreshRequest,
   exchangeNoumenaOAuthCode,
   formatNoumenaLoopbackRedirectURI,
   parseNoumenaOAuthCallback,
+  refreshNoumenaOAuthToken,
   selectNoumenaLoopbackAddress,
   startNoumenaOAuthCallbackServer,
 } from "../src/oauth.js";
@@ -237,6 +239,31 @@ describe("Noumena OAuth defaults", () => {
     expect(request.body.has("refresh_token")).toBe(false);
   });
 
+  it("creates a refresh-token grant request with the Noumena OAuth beta header", () => {
+    const request = createNoumenaTokenRefreshRequest({
+      defaults: createNoumenaOAuthDefaults({
+        NOUMENA_ISSUER_BASE_URL: "https://issuer.noumena.test",
+        NOUMENA_OAUTH_CLIENT_ID: "mock-client-id",
+      }),
+      refreshToken: "old-refresh-token",
+    });
+    const headers = new Headers(request.init.headers);
+
+    expect(request.url).toBe("https://issuer.noumena.test/oauth/token");
+    expect(request.init.method).toBe("POST");
+    expect(request.init.body).toBe(request.body);
+    expect(headers.get("content-type")).toBe(
+      "application/x-www-form-urlencoded",
+    );
+    expect(headers.get("anthropic-beta")).toBe("oauth-2025-04-20");
+    expect(request.body.get("grant_type")).toBe("refresh_token");
+    expect(request.body.get("refresh_token")).toBe("old-refresh-token");
+    expect(request.body.get("client_id")).toBe("mock-client-id");
+    expect(request.body.has("code")).toBe(false);
+    expect(request.body.has("code_verifier")).toBe(false);
+    expect(request.body.has("redirect_uri")).toBe(false);
+  });
+
   it("exchanges token responses into opencode OAuth credential fields", async () => {
     const fetchMock = async (input: RequestInfo | URL, init?: RequestInit) => {
       const headers = new Headers(init?.headers);
@@ -278,6 +305,108 @@ describe("Noumena OAuth defaults", () => {
       expires: 61_000,
       accountId: "account-id",
     });
+  });
+
+  it("refreshes OAuth tokens and preserves the previous refresh token when omitted", async () => {
+    const fetchMock = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const headers = new Headers(init?.headers);
+
+      expect(input).toBe("https://issuer.noumena.test/oauth/token");
+      expect(init?.method).toBe("POST");
+      expect(headers.get("anthropic-beta")).toBe("oauth-2025-04-20");
+      expect(init?.body).toBeInstanceOf(URLSearchParams);
+
+      const body = init?.body as URLSearchParams;
+      expect(body.get("grant_type")).toBe("refresh_token");
+      expect(body.get("refresh_token")).toBe("old-refresh-token");
+      expect(body.get("client_id")).toBe("noumena-code");
+
+      return new Response(
+        JSON.stringify({
+          access_token: "new-access-token",
+          expires_in: 120,
+          enterprise_url: "https://enterprise.noumena.test",
+        }),
+        { headers: { "content-type": "application/json" } },
+      );
+    };
+
+    await expect(
+      refreshNoumenaOAuthToken({
+        defaults: createNoumenaOAuthDefaults({
+          NOUMENA_ISSUER_BASE_URL: "https://issuer.noumena.test",
+        }),
+        fetch: fetchMock,
+        now: () => 2_000,
+        refreshToken: "old-refresh-token",
+      }),
+    ).resolves.toEqual({
+      access: "new-access-token",
+      refresh: "old-refresh-token",
+      expires: 122_000,
+      enterpriseUrl: "https://enterprise.noumena.test",
+    });
+  });
+
+  it("uses a rotated refresh token from refresh responses", async () => {
+    const fetchMock = async () =>
+      new Response(
+        JSON.stringify({
+          access_token: "rotated-access-token",
+          refresh_token: "rotated-refresh-token",
+          expires_in: 90,
+        }),
+        { headers: { "content-type": "application/json" } },
+      );
+
+    await expect(
+      refreshNoumenaOAuthToken({
+        defaults: createNoumenaOAuthDefaults({
+          NOUMENA_ISSUER_BASE_URL: "https://issuer.noumena.test",
+        }),
+        fetch: fetchMock,
+        now: () => 10_000,
+        refreshToken: "old-refresh-token",
+      }),
+    ).resolves.toEqual({
+      access: "rotated-access-token",
+      refresh: "rotated-refresh-token",
+      expires: 100_000,
+    });
+  });
+
+  it("rejects malformed refresh tokens instead of treating them as omitted", async () => {
+    const fetchMock = async () =>
+      new Response(
+        JSON.stringify({
+          access_token: "new-access-token",
+          refresh_token: "",
+          expires_in: 90,
+        }),
+        { headers: { "content-type": "application/json" } },
+      );
+
+    await expect(
+      refreshNoumenaOAuthToken({
+        defaults: createNoumenaOAuthDefaults({
+          NOUMENA_ISSUER_BASE_URL: "https://issuer.noumena.test",
+        }),
+        fetch: fetchMock,
+        refreshToken: "old-refresh-token",
+      }),
+    ).rejects.toThrow("Noumena OAuth token response is missing refresh_token");
+  });
+
+  it("reports refresh HTTP failures without exposing token values", async () => {
+    await expect(
+      refreshNoumenaOAuthToken({
+        defaults: createNoumenaOAuthDefaults({
+          NOUMENA_ISSUER_BASE_URL: "https://issuer.noumena.test",
+        }),
+        fetch: async () => new Response("unauthorized", { status: 401 }),
+        refreshToken: "old-refresh-token",
+      }),
+    ).rejects.toThrow("Noumena OAuth token refresh failed with HTTP 401");
   });
 
   it("times out token exchange fetches that do not resolve", async () => {
