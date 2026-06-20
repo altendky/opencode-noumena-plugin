@@ -140,12 +140,15 @@ proves current opencode external-plugin OAuth methods appear in
 `authorize` before `callback`, returned OAuth credentials persist under
 `noumena`, failed `auto` callbacks resolve without hanging, and public
 authorize/callback routes invoke a `code` callback and persist returned OAuth
-credentials. This uses only local/mock URLs and marker files, with no Noumena
-traffic.
-Browser opening is delegated to opencode's public OAuth flow, hosted
-relay/manual login, paste-code login, token refresh, and real Noumena redirect
-allowlist verification are not wired yet. The public plugin OAuth callback
-contract does not expose a cancellation signal;
+credentials. A separate local-only smoke drives the real browser OAuth method
+through opencode's public CLI, a mock OAuth authorize/token endpoint, and the
+plugin-owned loopback callback server, proving token-exchange request shape and
+credential persistence without Noumena traffic.
+Actual browser opening is delegated to opencode's public OAuth flow and is not
+directly asserted by the smoke. Hosted relay/manual login, paste-code login,
+token refresh, and real Noumena redirect allowlist verification are not wired
+yet. The public plugin OAuth callback contract does not expose a cancellation
+signal;
 plugin-owned timeout or cancellation handling must resolve the callback as failed
 rather than expecting opencode to interrupt it.
 
@@ -231,8 +234,10 @@ The stored API-key smoke currently covers the mock model endpoint and temporary
 opencode config/auth storage for API-key auth. The env-only API-key smoke covers
 mock model traffic with `NOUMENA_API_KEY` and no stored auth. The OAuth runtime
 smoke covers mock external-plugin OAuth method discovery, callback invocation,
-failed-callback completion, and credential persistence. OAuth issuer/token
-fixtures remain future Phase 4/5 work.
+failed-callback completion, code callbacks through public opencode routes, and
+credential persistence. A local mock OAuth issuer/token fixture now drives the
+real browser OAuth method through the public CLI and verifies the authorize and
+token-exchange request shapes without real Noumena traffic.
 
 ## Phase 8: Publish Readiness
 

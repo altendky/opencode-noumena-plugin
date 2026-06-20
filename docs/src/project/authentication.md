@@ -35,7 +35,10 @@ appear in `opencode auth login --provider noumena`, selected `auto` login invoke
 `authorize` before `callback`, returned OAuth credentials persist under
 `noumena`, failed `auto` callbacks resolve without hanging, and public
 authorize/callback routes invoke a `code` callback and persist returned OAuth
-credentials.
+credentials. A local-only smoke also drives the real browser OAuth method through
+the public CLI with mock authorize/token endpoints, verifies token exchange
+headers and body, and verifies returned OAuth credentials persist under
+`noumena`.
 
 The public callback contract does not provide a cancellation signal to OAuth
 methods. Browser callback timeout and cancellation handling must therefore be

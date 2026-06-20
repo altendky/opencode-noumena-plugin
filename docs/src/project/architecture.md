@@ -115,9 +115,14 @@ returned OAuth credentials, verifies failed callbacks complete without hanging,
 and verifies public HTTP authorize/callback routes invoke a `code` callback and
 persist credentials.
 
+A separate local-only smoke uses the real browser OAuth method with a mock OAuth
+issuer/token endpoint. It follows the authorization URL printed by opencode's
+public CLI, hits the plugin-owned loopback callback server, verifies the token
+exchange request shape, and verifies OAuth credentials persist under `noumena`.
+
 This proves the public opencode runtime shape used by the browser OAuth method.
-It does not prove Noumena's redirect allowlist, browser opening behavior, hosted
-relay/manual behavior, or token refresh.
+It does not prove Noumena's redirect allowlist, actual browser opening behavior,
+hosted relay/manual behavior, paste-code login, or token refresh.
 
 ## Core-Only PR Behavior
 

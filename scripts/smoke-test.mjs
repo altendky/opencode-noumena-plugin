@@ -20,6 +20,10 @@ const oauthAutoMethodLabel = "Noumena OAuth mock auto";
 const oauthAutoTimeoutMethodLabel = "Noumena OAuth mock auto timeout";
 const oauthAutoCancelledMethodLabel = "Noumena OAuth mock auto cancelled";
 const oauthCodeMethodLabel = "Noumena OAuth mock code";
+const oauthBrowserAuthorizationCode = "opencode-noumena-smoke-oauth-browser-code";
+const oauthBrowserAccessToken = "opencode-noumena-smoke-oauth-browser-access";
+const oauthBrowserRefreshToken = "opencode-noumena-smoke-oauth-browser-refresh";
+const oauthBrowserClientID = "opencode-noumena-smoke-oauth-client";
 const oauthMockAuthorizationCode = "opencode-noumena-smoke-authorization-code";
 const oauthAutoAccessToken = "opencode-noumena-smoke-oauth-auto-access";
 const oauthAutoRefreshToken = "opencode-noumena-smoke-oauth-auto-refresh";
@@ -31,6 +35,10 @@ function stripAnsi(value) {
   return value.replace(/\u001B\[[0-9;]*m/g, "");
 }
 
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 function redact(value) {
   return stripAnsi(value)
     .replace(/(authorization:\s*bearer\s+)[^\s]+/gi, "$1<redacted>")
@@ -38,6 +46,9 @@ function redact(value) {
     .replace(/(NOUMENA_API_KEY=)[^\s]+/g, "$1<redacted>")
     .replaceAll(apiKeyAuthSmokeKey, "<redacted>")
     .replaceAll(envApiKeyAuthSmokeKey, "<redacted>")
+    .replaceAll(oauthBrowserAuthorizationCode, "<redacted>")
+    .replaceAll(oauthBrowserAccessToken, "<redacted>")
+    .replaceAll(oauthBrowserRefreshToken, "<redacted>")
     .replaceAll(oauthMockAuthorizationCode, "<redacted>")
     .replaceAll(oauthAutoAccessToken, "<redacted>")
     .replaceAll(oauthAutoRefreshToken, "<redacted>")
@@ -489,6 +500,118 @@ function assertNoumenaOAuthAutoLogin(result) {
   );
 }
 
+function assertNoumenaOAuthBrowserLogin(result) {
+  expectSuccess(result.command);
+  assertNoPluginErrors(result.command);
+  const output = stripAnsi(result.command.stdout + result.command.stderr);
+
+  assert(
+    output.includes("Go to: http://127.0.0.1:") &&
+      output.includes("/oauth/authorize"),
+    `Expected browser OAuth login to print the local mock authorization URL:\n${redact(output)}`,
+  );
+  assert(
+    !output.includes(oauthBrowserAccessToken) &&
+      !output.includes(oauthBrowserRefreshToken),
+    "OAuth browser login output leaked mock token markers",
+  );
+  assert(
+    result.authorizationResult?.status === 200,
+    [
+      "Expected the mock OAuth browser redirect to complete successfully.",
+      result.authorizationResult?.error
+        ? `error: ${result.authorizationResult.error.message}`
+        : undefined,
+      result.authorizationResult?.body
+        ? redact(result.authorizationResult.body)
+        : undefined,
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  );
+  assert(
+    result.authorizeRequests.length === 1,
+    `Expected exactly one mock OAuth authorize request, got ${result.authorizeRequests.length}`,
+  );
+
+  const authorizeRequest = result.authorizeRequests[0];
+  assert(
+    authorizeRequest.query.response_type === "code",
+    "Expected browser OAuth authorize request to use response_type=code",
+  );
+  assert(
+    authorizeRequest.query.client_id === oauthBrowserClientID,
+    "Expected browser OAuth authorize request to use the smoke client ID",
+  );
+  assert(
+    authorizeRequest.query.redirect_uri?.match(
+      /^http:\/\/(?:127\.0\.0\.1|\[::1\]):\d+\/callback$/,
+    ),
+    `Unexpected browser OAuth redirect URI: ${authorizeRequest.query.redirect_uri}`,
+  );
+  assert(
+    authorizeRequest.query.scope?.includes("user:inference") &&
+      authorizeRequest.query.scope.includes("user:sessions:ncode"),
+    "Expected browser OAuth authorize request to include Noumena scopes",
+  );
+  assert(
+    authorizeRequest.query.code_challenge &&
+      authorizeRequest.query.code_challenge_method === "S256",
+    "Expected browser OAuth authorize request to use PKCE S256",
+  );
+  assert(
+    authorizeRequest.query.state,
+    "Expected browser OAuth authorize request to include state",
+  );
+  assert(
+    result.tokenRequests.length === 1,
+    `Expected exactly one mock OAuth token request, got ${result.tokenRequests.length}`,
+  );
+
+  const tokenRequest = result.tokenRequests[0];
+  const tokenBody = new URLSearchParams(tokenRequest.body);
+  assert(tokenRequest.method === "POST", "Expected token exchange to use POST");
+  assert(tokenRequest.url === "/oauth/token", "Expected token exchange URL path");
+  assert(
+    headerValue(tokenRequest.headers, "anthropic-beta") === "oauth-2025-04-20",
+    "Expected token exchange to include the Noumena OAuth beta header",
+  );
+  assert(
+    tokenBody.get("grant_type") === "authorization_code",
+    "Expected token exchange to use authorization_code grant",
+  );
+  assert(
+    tokenBody.get("code") === oauthBrowserAuthorizationCode,
+    "Expected token exchange to send the mock authorization code",
+  );
+  assert(
+    tokenBody.get("redirect_uri") === authorizeRequest.query.redirect_uri,
+    "Expected token exchange redirect_uri to match the authorize request",
+  );
+  assert(
+    tokenBody.get("client_id") === oauthBrowserClientID,
+    "Expected token exchange to use the smoke client ID",
+  );
+  assert(
+    tokenBody.get("code_verifier"),
+    "Expected token exchange to send a PKCE verifier",
+  );
+  assert(
+    result.auth?.noumena?.type === "oauth",
+    "Expected real browser OAuth login to persist OAuth credentials under noumena",
+  );
+  assert(
+    result.auth.noumena.access === oauthBrowserAccessToken &&
+      result.auth.noumena.refresh === oauthBrowserRefreshToken,
+    "Expected real browser OAuth login to persist the mock OAuth token markers",
+  );
+  assert(
+    result.auth.noumena.accountId === "mock-browser-account" &&
+      result.auth.noumena.enterpriseUrl === "https://enterprise.noumena.test",
+    "Expected real browser OAuth login to preserve OAuth extra fields",
+  );
+}
+
 function assertNoumenaOAuthFailedCallbackDoesNotHang(result, expectedEvents) {
   assertNoPluginErrors(result.command);
   assert(
@@ -656,6 +779,119 @@ async function opencodeAuthLoginOAuthMethod(
     auth: await readJsonFileIfPresent(authFilePath(sessionRoot, name)),
     command,
     events: await readOAuthEvents(instrumentation.eventsPath),
+  };
+}
+
+async function opencodeAuthLoginRealOAuthBrowser(
+  sessionRoot,
+  name,
+  configContent,
+  issuer,
+) {
+  const root = path.join(sessionRoot, name);
+  const home = path.join(root, "home");
+  const project = path.join(root, "project");
+  await mkdir(home, { recursive: true });
+  await mkdir(project, { recursive: true });
+
+  const args = [
+    "--print-logs",
+    "--log-level",
+    "DEBUG",
+    "auth",
+    "login",
+    "--provider",
+    "noumena",
+    "--method",
+    oauthBrowserMethodLabel,
+  ];
+  const command = ["opencode", ...args].join(" ");
+  const proc = spawn("opencode", args, {
+    cwd: project,
+    env: minimalEnv(home, {
+      NOUMENA_ISSUER_BASE_URL: issuer.baseURL,
+      NOUMENA_OAUTH_CLIENT_ID: oauthBrowserClientID,
+      NOUMENA_OAUTH_WEB_BASE_URL: issuer.baseURL,
+      OPENCODE_CONFIG_CONTENT: JSON.stringify(configContent),
+      npm_config_cache: path.join(sessionRoot, "npm-cache"),
+    }),
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let stdout = "";
+  let stderr = "";
+  let authorizationFetch;
+  const authorizationURLPattern = new RegExp(
+    `Go to:\\s+(${escapeRegExp(issuer.baseURL)}/oauth/authorize\\?\\S+)`,
+  );
+
+  const maybeVisitAuthorizationURL = () => {
+    if (authorizationFetch) return;
+
+    const output = stripAnsi(stdout + stderr);
+    const match = output.match(authorizationURLPattern);
+    if (!match) return;
+
+    authorizationFetch = fetch(match[1], { redirect: "follow" })
+      .then(async (response) => ({
+        body: await response.text(),
+        status: response.status,
+      }))
+      .catch((error) => ({ error }));
+  };
+
+  proc.stdout.on("data", (chunk) => {
+    stdout += chunk.toString();
+    maybeVisitAuthorizationURL();
+  });
+  proc.stderr.on("data", (chunk) => {
+    stderr += chunk.toString();
+    maybeVisitAuthorizationURL();
+  });
+
+  const done = new Promise((resolve) => {
+    proc.once("error", (error) => {
+      resolve({ command, error, signal: undefined, status: undefined });
+    });
+    proc.once("exit", (status, signal) => {
+      resolve({ command, signal, status });
+    });
+  });
+
+  let commandResult;
+  try {
+    commandResult = await withTimeout(
+      done,
+      30_000,
+      "Timed out waiting for opencode browser OAuth smoke login",
+    );
+  } catch (error) {
+    proc.kill("SIGTERM");
+    commandResult = { command, error, signal: undefined, status: undefined };
+  }
+
+  let authorizationResult;
+  if (authorizationFetch) {
+    try {
+      authorizationResult = await withTimeout(
+        authorizationFetch,
+        10_000,
+        "Timed out waiting for mock OAuth browser redirect",
+      );
+    } catch (error) {
+      authorizationResult = { error };
+    }
+  }
+
+  return {
+    auth: await readJsonFileIfPresent(authFilePath(sessionRoot, name)),
+    authorizeRequests: issuer.authorizeRequests,
+    authorizationResult,
+    command: {
+      ...commandResult,
+      stderr,
+      stdout,
+    },
+    tokenRequests: issuer.tokenRequests,
   };
 }
 
@@ -833,6 +1069,91 @@ async function startMockModelServer() {
         20_000,
         "Timed out waiting for a Noumena mock model request",
       ),
+  };
+}
+
+async function startMockOAuthIssuer() {
+  const authorizeRequests = [];
+  const tokenRequests = [];
+  const server = createServer(async (req, res) => {
+    const url = new URL(req.url ?? "/", "http://127.0.0.1");
+
+    if (req.method === "GET" && url.pathname === "/oauth/authorize") {
+      const redirectURI = url.searchParams.get("redirect_uri");
+      const state = url.searchParams.get("state");
+
+      authorizeRequests.push({
+        query: Object.fromEntries(url.searchParams.entries()),
+        url: req.url ?? "",
+      });
+
+      if (!redirectURI || !state) {
+        res.writeHead(400, { "content-type": "text/plain; charset=utf-8" });
+        res.end("missing redirect_uri or state");
+        return;
+      }
+
+      const redirect = new URL(redirectURI);
+      redirect.searchParams.set("code", oauthBrowserAuthorizationCode);
+      redirect.searchParams.set("state", state);
+      res.writeHead(302, { location: redirect.toString() });
+      res.end();
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/oauth/token") {
+      const chunks = [];
+      for await (const chunk of req) {
+        chunks.push(Buffer.from(chunk));
+      }
+
+      const body = Buffer.concat(chunks).toString("utf8");
+      const params = new URLSearchParams(body);
+      tokenRequests.push({
+        body,
+        headers: req.headers,
+        method: req.method ?? "",
+        url: req.url ?? "",
+      });
+
+      if (params.get("code") !== oauthBrowserAuthorizationCode) {
+        res.writeHead(400, { "content-type": "application/json" });
+        res.end(JSON.stringify({ error: "invalid_grant" }));
+        return;
+      }
+
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(
+        JSON.stringify({
+          access_token: oauthBrowserAccessToken,
+          refresh_token: oauthBrowserRefreshToken,
+          expires_in: 3600,
+          account_id: "mock-browser-account",
+          enterprise_url: "https://enterprise.noumena.test",
+        }),
+      );
+      return;
+    }
+
+    res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
+    res.end("not found");
+  });
+
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const address = server.address();
+  assert(address && typeof address === "object", "Mock OAuth issuer did not bind a TCP port");
+
+  return {
+    authorizeRequests,
+    baseURL: `http://127.0.0.1:${address.port}`,
+    close: () =>
+      new Promise((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()));
+      }),
+    tokenRequests,
   };
 }
 
@@ -1577,6 +1898,20 @@ async function main() {
     ),
   );
 
+  const oauthBrowserIssuer = await startMockOAuthIssuer();
+  try {
+    assertNoumenaOAuthBrowserLogin(
+      await opencodeAuthLoginRealOAuthBrowser(
+        sessionRoot,
+        "local-plugin-oauth-browser-login",
+        { ...smokeConfig, plugin: [repoRoot] },
+        oauthBrowserIssuer,
+      ),
+    );
+  } finally {
+    await oauthBrowserIssuer.close();
+  }
+
   const oauthAuto = await writeInstrumentedNoumenaOAuthPlugin(
     sessionRoot,
     "local-plugin-oauth-auto-login",
@@ -1685,7 +2020,7 @@ async function main() {
     "Verified env-only Noumena API-key model traffic used the plugin config fetch override without invoking auth.loader and sent x-api-key without bearer auth.",
   );
   console.log(
-    "Verified external-plugin Noumena OAuth methods appear in auth login, mock auto callbacks are invoked and persisted, failed auto callbacks resolve without hanging, and code callbacks persist OAuth credentials through public opencode routes.",
+    "Verified external-plugin Noumena OAuth methods appear in auth login, the real browser method completes against a local mock issuer/token endpoint, mock auto callbacks are invoked and persisted, failed auto callbacks resolve without hanging, and code callbacks persist OAuth credentials through public opencode routes.",
   );
   console.log(`Smoke artifacts: ${sessionRoot}`);
 }
