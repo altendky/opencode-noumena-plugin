@@ -27,10 +27,18 @@ an opencode auth method, open a browser, exchange tokens, or persist OAuth
 credentials.
 
 The public `@opencode-ai/plugin` types expose OAuth auth methods with `auto` and
-`code` callbacks. Full login wiring still needs a smoke check that current
-opencode external-plugin auth login invokes those callbacks at the expected
-point, handles cancellation and timeout behavior acceptably, and persists
-returned OAuth credentials under provider ID `noumena` without private core APIs.
+`code` callbacks. Current smoke coverage uses an instrumented local plugin and
+only mock URLs to prove external-plugin OAuth methods under provider ID `noumena`
+appear in `opencode auth login --provider noumena`, selected `auto` login invokes
+`authorize` before `callback`, returned OAuth credentials persist under
+`noumena`, failed `auto` callbacks resolve without hanging, and public
+authorize/callback routes invoke a `code` callback and persist returned OAuth
+credentials.
+
+The public callback contract does not provide a cancellation signal to OAuth
+methods. Browser callback timeout and cancellation handling must therefore be
+implemented inside the plugin-owned callback flow and resolve as a failed auth
+result rather than expecting opencode to interrupt the callback.
 
 The callback server must not bind to or generate redirect URLs containing
 `localhost`.

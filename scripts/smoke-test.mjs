@@ -14,6 +14,15 @@ const modelID = "noumena/kimi-2.7-coder";
 const apiModelID = "/data/models/hf/moonshotai__Kimi-K2.7-Code";
 const apiKeyAuthMethodLabel = "Noumena API key";
 const apiKeyAuthSmokeKey = "opencode-noumena-smoke-api-key";
+const oauthAutoMethodLabel = "Noumena OAuth mock auto";
+const oauthAutoTimeoutMethodLabel = "Noumena OAuth mock auto timeout";
+const oauthAutoCancelledMethodLabel = "Noumena OAuth mock auto cancelled";
+const oauthCodeMethodLabel = "Noumena OAuth mock code";
+const oauthMockAuthorizationCode = "opencode-noumena-smoke-authorization-code";
+const oauthAutoAccessToken = "opencode-noumena-smoke-oauth-auto-access";
+const oauthAutoRefreshToken = "opencode-noumena-smoke-oauth-auto-refresh";
+const oauthCodeAccessToken = "opencode-noumena-smoke-oauth-code-access";
+const oauthCodeRefreshToken = "opencode-noumena-smoke-oauth-code-refresh";
 const smokeBaseURL = "https://phase0-smoke.example.invalid/v1";
 
 function stripAnsi(value) {
@@ -25,7 +34,12 @@ function redact(value) {
     .replace(/(authorization:\s*bearer\s+)[^\s]+/gi, "$1<redacted>")
     .replace(/(x-api-key:\s*)[^\s]+/gi, "$1<redacted>")
     .replace(/(NOUMENA_API_KEY=)[^\s]+/g, "$1<redacted>")
-    .replaceAll(apiKeyAuthSmokeKey, "<redacted>");
+    .replaceAll(apiKeyAuthSmokeKey, "<redacted>")
+    .replaceAll(oauthMockAuthorizationCode, "<redacted>")
+    .replaceAll(oauthAutoAccessToken, "<redacted>")
+    .replaceAll(oauthAutoRefreshToken, "<redacted>")
+    .replaceAll(oauthCodeAccessToken, "<redacted>")
+    .replaceAll(oauthCodeRefreshToken, "<redacted>");
 }
 
 function assert(condition, message) {
@@ -322,6 +336,164 @@ function assertNoumenaApiKeyAuthModelHeaders(result) {
   );
 }
 
+function assertNoumenaOAuthMethods(methods) {
+  assert(
+    methods?.noumena?.some(
+      (method) => method.type === "oauth" && method.label === oauthAutoMethodLabel,
+    ),
+    "Expected provider auth methods to include the mock OAuth auto method",
+  );
+  assert(
+    methods?.noumena?.some(
+      (method) => method.type === "oauth" && method.label === oauthCodeMethodLabel,
+    ),
+    "Expected provider auth methods to include the mock OAuth code method",
+  );
+}
+
+function assertEventOrder(events, names) {
+  let previous = -1;
+  for (const name of names) {
+    const index = events.findIndex((event, candidate) => {
+      return candidate > previous && event.event === name;
+    });
+    assert(
+      index > previous,
+      `Expected OAuth marker event ${name} after ${previous}: ${redact(
+        JSON.stringify(events),
+      )}`,
+    );
+    previous = index;
+  }
+}
+
+function assertNoOAuthAuthPersisted(result) {
+  assert(
+    !result.auth?.noumena,
+    "Expected failed mock OAuth callback to leave noumena credentials unset",
+  );
+}
+
+function assertNoumenaOAuthAuthPicker(result) {
+  assertNoPluginErrors(result.command);
+  assert(
+    result.command.status !== 0 || result.command.error?.code === "ETIMEDOUT",
+    [
+      "Expected auth login to stop before selecting a mock OAuth method.",
+      "The smoke test intentionally does not answer the login-method picker.",
+      `status: ${result.command.status ?? "none"}`,
+      result.command.signal ? `signal: ${result.command.signal}` : undefined,
+      result.command.error ? `error: ${result.command.error.message}` : undefined,
+      redact(result.command.stdout),
+      redact(result.command.stderr),
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  );
+  const output = stripAnsi(result.command.stdout + result.command.stderr);
+  assert(
+    output.includes("Login method") &&
+      output.includes(oauthAutoMethodLabel) &&
+      output.includes(oauthCodeMethodLabel),
+    `Expected auth login to expose mock OAuth methods:\n${redact(output)}`,
+  );
+  assert(
+    result.events.length === 0,
+    `Expected method picker not to call authorize before selection: ${JSON.stringify(
+      result.events,
+    )}`,
+  );
+  assertNoOAuthAuthPersisted(result);
+}
+
+function assertNoumenaOAuthAutoLogin(result) {
+  expectSuccess(result.command);
+  assertNoPluginErrors(result.command);
+  const output = stripAnsi(result.command.stdout + result.command.stderr);
+  assert(
+    output.includes("Go to: http://127.0.0.1/mock-noumena-oauth/auto"),
+    `Expected OAuth auto login to print the mock authorization URL:\n${redact(output)}`,
+  );
+  assert(
+    !output.includes(oauthAutoAccessToken) && !output.includes(oauthAutoRefreshToken),
+    "OAuth auto login output leaked mock token markers",
+  );
+  assertEventOrder(result.events, ["auto-authorize", "auto-callback"]);
+  assert(
+    result.auth?.noumena?.type === "oauth",
+    "Expected OAuth auto login to persist OAuth credentials under noumena",
+  );
+  assert(
+    result.auth.noumena.access === oauthAutoAccessToken &&
+      result.auth.noumena.refresh === oauthAutoRefreshToken,
+    "Expected OAuth auto login to persist the mock OAuth token markers",
+  );
+  assert(
+    result.auth.noumena.accountId === "mock-auto-account",
+    "Expected OAuth auto login to preserve OAuth extra fields",
+  );
+}
+
+function assertNoumenaOAuthFailedCallbackDoesNotHang(result, expectedEvents) {
+  assertNoPluginErrors(result.command);
+  assert(
+    result.command.error?.code !== "ETIMEDOUT",
+    [
+      "Expected failed mock OAuth callback to resolve instead of hanging.",
+      `status: ${result.command.status ?? "none"}`,
+      result.command.signal ? `signal: ${result.command.signal}` : undefined,
+      result.command.error ? `error: ${result.command.error.message}` : undefined,
+      redact(result.command.stdout),
+      redact(result.command.stderr),
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  );
+  assertEventOrder(result.events, expectedEvents);
+  assertNoOAuthAuthPersisted(result);
+}
+
+function assertNoumenaOAuthCodeCallback(result) {
+  assertNoPluginErrorsInOutput(result.serverOutput);
+  assertNoumenaOAuthMethods(result.authMethods);
+  assert(
+    result.authorizeStatus === 200,
+    [
+      `Expected OAuth code authorize to succeed, got ${result.authorizeStatus}`,
+      result.authorizeBody ? redact(result.authorizeBody) : undefined,
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  );
+  assert(
+    result.authorization?.method === "code" &&
+      result.authorization.url === "http://127.0.0.1/mock-noumena-oauth/code",
+    "Expected OAuth code authorize to return the mock code authorization shape",
+  );
+  assert(
+    result.callbackStatus === 200 && result.callbackBody === "true",
+    [
+      `Expected OAuth code callback to succeed, got ${result.callbackStatus}`,
+      result.callbackBody ? redact(result.callbackBody) : undefined,
+    ].join("\n"),
+  );
+  assertEventOrder(result.events, ["code-authorize", "code-callback"]);
+  const callbackEvent = result.events.find((event) => event.event === "code-callback");
+  assert(
+    callbackEvent?.code === oauthMockAuthorizationCode,
+    "Expected OAuth code callback to receive the submitted authorization code",
+  );
+  assert(
+    result.auth?.noumena?.type === "oauth",
+    "Expected OAuth code callback to persist OAuth credentials under noumena",
+  );
+  assert(
+    result.auth.noumena.access === oauthCodeAccessToken &&
+      result.auth.noumena.refresh === oauthCodeRefreshToken,
+    "Expected OAuth code callback to persist the mock OAuth token markers",
+  );
+}
+
 function minimalEnv(home, extra = {}) {
   return {
     PATH: process.env.PATH ?? "",
@@ -385,6 +557,51 @@ async function opencodeAuthLoginApiKeyMethod(
     extraEnv,
     10_000,
   );
+}
+
+async function opencodeAuthLoginOAuthMethodPicker(
+  sessionRoot,
+  name,
+  configContent,
+  instrumentation,
+) {
+  const command = await opencodeCommand(
+    sessionRoot,
+    name,
+    ["auth", "login", "--provider", "noumena"],
+    configContent,
+    {},
+    10_000,
+  );
+
+  return {
+    auth: await readJsonFileIfPresent(authFilePath(sessionRoot, name)),
+    command,
+    events: await readOAuthEvents(instrumentation.eventsPath),
+  };
+}
+
+async function opencodeAuthLoginOAuthMethod(
+  sessionRoot,
+  name,
+  configContent,
+  instrumentation,
+  methodLabel,
+) {
+  const command = await opencodeCommand(
+    sessionRoot,
+    name,
+    ["auth", "login", "--provider", "noumena", "--method", methodLabel],
+    configContent,
+    {},
+    20_000,
+  );
+
+  return {
+    auth: await readJsonFileIfPresent(authFilePath(sessionRoot, name)),
+    command,
+    events: await readOAuthEvents(instrumentation.eventsPath),
+  };
 }
 
 async function opencodeAuthStoreApiKey(
@@ -573,6 +790,143 @@ async function readJsonFileIfPresent(filePath) {
   }
 }
 
+function authFilePath(sessionRoot, name) {
+  return path.join(
+    sessionRoot,
+    name,
+    "home",
+    ".local",
+    "share",
+    "opencode",
+    "auth.json",
+  );
+}
+
+async function readOAuthEvents(eventsPath) {
+  return (await readJsonFileIfPresent(eventsPath)) ?? [];
+}
+
+async function writeInstrumentedNoumenaOAuthPlugin(sessionRoot, name) {
+  const root = path.join(sessionRoot, name);
+  await mkdir(root, { recursive: true });
+  const markerID = randomUUID();
+  const eventsPath = path.join(root, `noumena-oauth-events-${markerID}.json`);
+  const pluginPath = path.join(root, `instrumented-noumena-oauth-plugin-${markerID}.mjs`);
+  const compiledPluginURL = pathToFileURL(path.join(repoRoot, "dist", "index.js")).href;
+
+  await writeFile(
+    pluginPath,
+    [
+      'import { readFile, writeFile } from "node:fs/promises";',
+      `import NoumenaPlugin from ${JSON.stringify(compiledPluginURL)};`,
+      "",
+      `const eventsPath = ${JSON.stringify(eventsPath)};`,
+      `const oauthMockAuthorizationCode = ${JSON.stringify(oauthMockAuthorizationCode)};`,
+      `const oauthAutoAccessToken = ${JSON.stringify(oauthAutoAccessToken)};`,
+      `const oauthAutoRefreshToken = ${JSON.stringify(oauthAutoRefreshToken)};`,
+      `const oauthCodeAccessToken = ${JSON.stringify(oauthCodeAccessToken)};`,
+      `const oauthCodeRefreshToken = ${JSON.stringify(oauthCodeRefreshToken)};`,
+      "const expires = 4_102_444_800_000;",
+      "",
+      "async function record(event) {",
+      "  let events = [];",
+      "  try {",
+      "    events = JSON.parse(await readFile(eventsPath, 'utf8'));",
+      "  } catch (error) {",
+      "    if (error?.code !== 'ENOENT') throw error;",
+      "  }",
+      "  events.push({ ...event, order: events.length });",
+      "  await writeFile(eventsPath, `${JSON.stringify(events, null, 2)}\\n`);",
+      "}",
+      "",
+      "function failedAutoMethod(label, eventPrefix) {",
+      "  return {",
+      "    type: 'oauth',",
+      "    label,",
+      "    async authorize(inputs = {}) {",
+      "      await record({ event: `${eventPrefix}-authorize`, inputs });",
+      "      return {",
+      "        method: 'auto',",
+      "        url: `http://127.0.0.1/mock-noumena-oauth/${eventPrefix}`,",
+      "        instructions: `Mock Noumena OAuth ${eventPrefix}.`,",
+      "        async callback() {",
+      "          await record({ event: `${eventPrefix}-callback` });",
+      "          return { type: 'failed' };",
+      "        },",
+      "      };",
+      "    },",
+      "  };",
+      "}",
+      "",
+      "export default async function InstrumentedNoumenaOAuthPlugin(input, options) {",
+      "  const hooks = await NoumenaPlugin(input, options);",
+      "  if (!hooks.auth) throw new Error('Noumena auth hook is missing');",
+      "",
+      "  return {",
+      "    ...hooks,",
+      "    auth: {",
+      "      ...hooks.auth,",
+      "      methods: [",
+      "        ...hooks.auth.methods,",
+      "        {",
+      "          type: 'oauth',",
+      `          label: ${JSON.stringify(oauthAutoMethodLabel)},`,
+      "          async authorize(inputs = {}) {",
+      "            await record({ event: 'auto-authorize', inputs });",
+      "            return {",
+      "              method: 'auto',",
+      "              url: 'http://127.0.0.1/mock-noumena-oauth/auto',",
+      "              instructions: 'Mock Noumena OAuth auto authorization.',",
+      "              async callback() {",
+      "                await record({ event: 'auto-callback' });",
+      "                return {",
+      "                  type: 'success',",
+      "                  provider: 'noumena',",
+      "                  access: oauthAutoAccessToken,",
+      "                  refresh: oauthAutoRefreshToken,",
+      "                  expires,",
+      "                  accountId: 'mock-auto-account',",
+      "                };",
+      "              },",
+      "            };",
+      "          },",
+      "        },",
+      `        failedAutoMethod(${JSON.stringify(oauthAutoTimeoutMethodLabel)}, 'auto-timeout'),`,
+      `        failedAutoMethod(${JSON.stringify(oauthAutoCancelledMethodLabel)}, 'auto-cancelled'),`,
+      "        {",
+      "          type: 'oauth',",
+      `          label: ${JSON.stringify(oauthCodeMethodLabel)},`,
+      "          async authorize(inputs = {}) {",
+      "            await record({ event: 'code-authorize', inputs });",
+      "            return {",
+      "              method: 'code',",
+      "              url: 'http://127.0.0.1/mock-noumena-oauth/code',",
+      "              instructions: 'Mock Noumena OAuth code authorization.',",
+      "              async callback(code) {",
+      "                await record({ event: 'code-callback', code });",
+      "                if (code !== oauthMockAuthorizationCode) return { type: 'failed' };",
+      "                return {",
+      "                  type: 'success',",
+      "                  provider: 'noumena',",
+      "                  access: oauthCodeAccessToken,",
+      "                  refresh: oauthCodeRefreshToken,",
+      "                  expires,",
+      "                };",
+      "              },",
+      "            };",
+      "          },",
+      "        },",
+      "      ],",
+      "    },",
+      "  };",
+      "}",
+      "",
+    ].join("\n"),
+  );
+
+  return { eventsPath, pluginPath };
+}
+
 async function writeInstrumentedNoumenaPlugin(sessionRoot, name) {
   const root = path.join(sessionRoot, name);
   await mkdir(root, { recursive: true });
@@ -744,6 +1098,88 @@ async function opencodeStoredAuthModelHeaders(sessionRoot, name, configContent) 
   } finally {
     await mockModel.close();
   }
+}
+
+async function opencodeOAuthCodeAuthorizeCallback(
+  sessionRoot,
+  name,
+  configContent,
+  instrumentation,
+) {
+  return withOpencodeServer(
+    sessionRoot,
+    name,
+    configContent,
+    {},
+    async ({ serverURL, getOutput }) => {
+      const authMethodsResponse = await fetch(`${serverURL}/provider/auth`);
+      const authMethods = await authMethodsResponse.json();
+      const methods = authMethods.noumena ?? [];
+      const methodIndex = methods.findIndex(
+        (method) => method.type === "oauth" && method.label === oauthCodeMethodLabel,
+      );
+      if (methodIndex === -1) {
+        return {
+          auth: await readJsonFileIfPresent(authFilePath(sessionRoot, name)),
+          authMethods,
+          authorizeBody: "",
+          authorizeStatus: undefined,
+          callbackBody: "",
+          callbackStatus: undefined,
+          events: await readOAuthEvents(instrumentation.eventsPath),
+          serverOutput: getOutput(),
+        };
+      }
+
+      const authorizeResponse = await fetch(
+        `${serverURL}/provider/noumena/oauth/authorize`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ method: methodIndex }),
+        },
+      );
+      const authorizeBody = await authorizeResponse.text();
+      const authorization = authorizeBody ? JSON.parse(authorizeBody) : undefined;
+      if (authorizeResponse.status !== 200) {
+        return {
+          auth: await readJsonFileIfPresent(authFilePath(sessionRoot, name)),
+          authMethods,
+          authorizeBody,
+          authorizeStatus: authorizeResponse.status,
+          callbackBody: "",
+          callbackStatus: undefined,
+          events: await readOAuthEvents(instrumentation.eventsPath),
+          serverOutput: getOutput(),
+        };
+      }
+
+      const callbackResponse = await fetch(
+        `${serverURL}/provider/noumena/oauth/callback`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            method: methodIndex,
+            code: oauthMockAuthorizationCode,
+          }),
+        },
+      );
+      const callbackBody = await callbackResponse.text();
+
+      return {
+        auth: await readJsonFileIfPresent(authFilePath(sessionRoot, name)),
+        authMethods,
+        authorization,
+        authorizeBody,
+        authorizeStatus: authorizeResponse.status,
+        callbackBody,
+        callbackStatus: callbackResponse.status,
+        events: await readOAuthEvents(instrumentation.eventsPath),
+        serverOutput: getOutput(),
+      };
+    },
+  );
 }
 
 async function opencodeCommand(
@@ -960,6 +1396,76 @@ async function main() {
   );
   assertNoumenaApiKeyAuthModelHeaders(storedAuthModelHeaders);
 
+  const oauthPicker = await writeInstrumentedNoumenaOAuthPlugin(
+    sessionRoot,
+    "local-plugin-oauth-method-picker",
+  );
+  assertNoumenaOAuthAuthPicker(
+    await opencodeAuthLoginOAuthMethodPicker(
+      sessionRoot,
+      "local-plugin-oauth-method-picker",
+      { ...smokeConfig, plugin: [oauthPicker.pluginPath] },
+      oauthPicker,
+    ),
+  );
+
+  const oauthAuto = await writeInstrumentedNoumenaOAuthPlugin(
+    sessionRoot,
+    "local-plugin-oauth-auto-login",
+  );
+  assertNoumenaOAuthAutoLogin(
+    await opencodeAuthLoginOAuthMethod(
+      sessionRoot,
+      "local-plugin-oauth-auto-login",
+      { ...smokeConfig, plugin: [oauthAuto.pluginPath] },
+      oauthAuto,
+      oauthAutoMethodLabel,
+    ),
+  );
+
+  const oauthTimeout = await writeInstrumentedNoumenaOAuthPlugin(
+    sessionRoot,
+    "local-plugin-oauth-auto-timeout",
+  );
+  assertNoumenaOAuthFailedCallbackDoesNotHang(
+    await opencodeAuthLoginOAuthMethod(
+      sessionRoot,
+      "local-plugin-oauth-auto-timeout",
+      { ...smokeConfig, plugin: [oauthTimeout.pluginPath] },
+      oauthTimeout,
+      oauthAutoTimeoutMethodLabel,
+    ),
+    ["auto-timeout-authorize", "auto-timeout-callback"],
+  );
+
+  const oauthCancelled = await writeInstrumentedNoumenaOAuthPlugin(
+    sessionRoot,
+    "local-plugin-oauth-auto-cancelled",
+  );
+  assertNoumenaOAuthFailedCallbackDoesNotHang(
+    await opencodeAuthLoginOAuthMethod(
+      sessionRoot,
+      "local-plugin-oauth-auto-cancelled",
+      { ...smokeConfig, plugin: [oauthCancelled.pluginPath] },
+      oauthCancelled,
+      oauthAutoCancelledMethodLabel,
+    ),
+    ["auto-cancelled-authorize", "auto-cancelled-callback"],
+  );
+
+  const oauthCode = await writeInstrumentedNoumenaOAuthPlugin(
+    sessionRoot,
+    "local-plugin-oauth-code-callback",
+  );
+  assertNoumenaOAuthCodeCallback(
+    await opencodeOAuthCodeAuthorizeCallback(
+      sessionRoot,
+      "local-plugin-oauth-code-callback",
+      { ...smokeConfig, plugin: [oauthCode.pluginPath] },
+      oauthCode,
+    ),
+  );
+
   const tarballPath = await packPackage(sessionRoot);
   await assertTarballInstall(sessionRoot, tarballPath);
   const tarballSpec = `${packageName}@file:${tarballPath}`;
@@ -1007,6 +1513,9 @@ async function main() {
       "Verified stored Noumena auth invokes the plugin loader and final model traffic sends x-api-key without bearer auth; this opencode build applies its built-in Noumena fetch override after plugin loaders.",
     );
   }
+  console.log(
+    "Verified external-plugin Noumena OAuth methods appear in auth login, auto callbacks are invoked and persisted, failed auto callbacks resolve without hanging, and code callbacks persist OAuth credentials through public opencode routes.",
+  );
   console.log(`Smoke artifacts: ${sessionRoot}`);
 }
 

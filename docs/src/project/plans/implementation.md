@@ -131,14 +131,21 @@ parsing, token-exchange request construction with the Noumena beta header, and a
 local loopback callback server that validates state, renders minimal
 success/failure pages, and closes after success, failure, timeout, or
 cancellation.
+Current smoke coverage uses an instrumented local plugin that wraps the compiled
+plugin config hook and adds mock OAuth methods under provider ID `noumena`. It
+proves current opencode external-plugin OAuth methods appear in
+`opencode auth login --provider noumena`, selected `auto` login calls
+`authorize` before `callback`, returned OAuth credentials persist under
+`noumena`, failed `auto` callbacks resolve without hanging, and public
+authorize/callback routes invoke a `code` callback and persist returned OAuth
+credentials. This uses only local/mock URLs and marker files, with no Noumena
+traffic.
 Browser/manual auth-method wiring, browser opening or displayed instructions,
-hosted relay/manual login, paste-code login, token exchange execution,
-credential persistence, and real Noumena redirect allowlist verification are not
-wired yet. The public `@opencode-ai/plugin` types expose OAuth methods with
-`auto` and `code` callbacks, but safe login wiring still needs a smoke check that
-current opencode external-plugin auth login invokes those callbacks at the right
-time, handles cancellation/timeout behavior acceptably, and persists returned
-OAuth credentials under provider ID `noumena` without depending on core internals.
+hosted relay/manual login, paste-code login, token exchange execution, and real
+Noumena redirect allowlist verification are not wired yet. The public plugin
+OAuth callback contract does not expose a cancellation signal; plugin-owned
+timeout or cancellation handling must resolve the callback as failed rather than
+expecting opencode to interrupt it.
 
 ## Phase 5: Auth Loader
 
@@ -190,8 +197,10 @@ Acceptance criteria:
 - Logs, snapshots, and CI output redact tokens and API keys.
 
 The stored API-key smoke currently covers the mock model endpoint and temporary
-opencode config/auth storage for API-key auth. OAuth issuer/token fixtures remain
-future Phase 4/5 work.
+opencode config/auth storage for API-key auth. The OAuth runtime smoke covers
+mock external-plugin OAuth method discovery, callback invocation, failed-callback
+completion, and credential persistence. OAuth issuer/token fixtures remain future
+Phase 4/5 work.
 
 ## Phase 8: Publish Readiness
 

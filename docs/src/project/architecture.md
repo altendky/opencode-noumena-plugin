@@ -88,6 +88,20 @@ end-to-end smoke test in that build can prove the external plugin loader was
 invoked and that the final mocked model request used `x-api-key`, but it cannot
 prove the plugin loader's returned fetch is the final fetch implementation.
 
+## OAuth Runtime Smoke
+
+Current local smoke coverage can exercise opencode's public external-plugin
+OAuth method runtime without real Noumena traffic. An instrumented plugin adds
+mock `auto` and `code` OAuth methods under provider ID `noumena`, verifies the
+CLI method picker exposes them, verifies selected `auto` login calls `authorize`
+before `callback` and persists returned OAuth credentials, verifies failed
+callbacks complete without hanging, and verifies public HTTP authorize/callback
+routes invoke a `code` callback and persist credentials.
+
+This proves the public opencode runtime shape needed before wiring real Noumena
+OAuth methods. It does not prove Noumena's redirect allowlist, browser opening,
+hosted relay/manual behavior, token exchange execution, or token refresh.
+
 ## Core-Only PR Behavior
 
 The original opencode PR also changed core surfaces:
