@@ -9,8 +9,41 @@ import {
 } from "../src/config.js";
 import NoumenaPlugin from "../src/index.js";
 
-async function loadAuthHook() {
-  const hooks = await NoumenaPlugin({} as PluginInput);
+interface MockAuthSetOptions {
+  body?: unknown;
+  path: {
+    id: string;
+  };
+}
+
+function createAuthSetResult(data: boolean | undefined, error?: unknown) {
+  return {
+    data,
+    error,
+    request: new Request("http://opencode.test/auth/noumena"),
+    response: new Response(null, { status: error ? 400 : 200 }),
+  };
+}
+
+function createMockPluginInput(
+  authSet = vi.fn(async (_options: MockAuthSetOptions) =>
+    createAuthSetResult(true),
+  ),
+) {
+  return {
+    authSet,
+    input: {
+      client: {
+        auth: {
+          set: authSet,
+        },
+      },
+    } as unknown as PluginInput,
+  };
+}
+
+async function loadAuthHook(input: PluginInput = {} as PluginInput) {
+  const hooks = await NoumenaPlugin(input);
   if (!hooks.auth) {
     throw new Error("Noumena plugin did not register an auth hook");
   }
@@ -154,7 +187,8 @@ describe("Noumena auth hook", () => {
   });
 
   it("loads stored OAuth credentials into a bearer fetch override", async () => {
-    const auth = await loadAuthHook();
+    const { authSet, input } = createMockPluginInput();
+    const auth = await loadAuthHook(input);
     if (!auth.loader) {
       throw new Error("Noumena auth hook did not register a loader");
     }
@@ -207,6 +241,272 @@ describe("Noumena auth hook", () => {
     expect(headers.get("anthropic-beta")).toBe("oauth-2025-04-20");
     expect(headers.get("content-type")).toBe("application/json");
     expect(Array.from(headers.values()).join("\n")).not.toContain(dummyApiKey);
+    expect(authSet).not.toHaveBeenCalled();
+  });
+
+  it("refreshes expired OAuth credentials, persists them, and uses the refreshed access token", async () => {
+    vi.stubEnv("NOUMENA_ISSUER_BASE_URL", "https://issuer.noumena.test");
+    const { authSet, input } = createMockPluginInput();
+    const tokenBodies: URLSearchParams[] = [];
+    const tokenHeaders: Headers[] = [];
+    const modelHeaders: Headers[] = [];
+    const fetchMock = vi.fn<typeof fetch>(
+      async (request: RequestInfo | URL, init?: RequestInit) => {
+        const url = request instanceof Request ? request.url : String(request);
+
+        if (url === "https://issuer.noumena.test/oauth/token") {
+          tokenBodies.push(init?.body as URLSearchParams);
+          tokenHeaders.push(new Headers(init?.headers));
+          return new Response(
+            JSON.stringify({
+              access_token: "refreshed-access-token",
+              expires_in: 120,
+            }),
+            { headers: { "content-type": "application/json" } },
+          );
+        }
+
+        modelHeaders.push(new Headers(init?.headers));
+        return new Response("ok", { status: 200 });
+      },
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const auth = await loadAuthHook(input);
+    if (!auth.loader) {
+      throw new Error("Noumena auth hook did not register a loader");
+    }
+
+    const options = await auth.loader(
+      async () => ({
+        type: "oauth",
+        access: "expired-access-token",
+        accountId: "stored-account-id",
+        refresh: "stored-refresh-token",
+        expires: Date.now() - 1,
+      }),
+      {} as Parameters<typeof auth.loader>[1],
+    );
+
+    expect(tokenBodies).toHaveLength(1);
+    expect(tokenBodies[0]?.get("grant_type")).toBe("refresh_token");
+    expect(tokenBodies[0]?.get("refresh_token")).toBe("stored-refresh-token");
+    expect(tokenHeaders[0]?.get("anthropic-beta")).toBe("oauth-2025-04-20");
+    expect(authSet).toHaveBeenCalledOnce();
+    const persisted = authSet.mock.calls[0]?.[0];
+    expect(persisted).toMatchObject({
+      path: { id: NOUMENA_PROVIDER_ID },
+      body: {
+        type: "oauth",
+        access: "refreshed-access-token",
+        refresh: "stored-refresh-token",
+        expires: expect.any(Number),
+      },
+    });
+    expect(persisted?.body).not.toHaveProperty("accountId");
+
+    if (typeof options.apiKey !== "string") {
+      throw new Error("Noumena OAuth loader did not return a dummy API key");
+    }
+    const customFetch = options.fetch as typeof fetch;
+    await customFetch("https://api.noumena.test/v1/chat/completions", {
+      headers: {
+        Authorization: `Bearer ${options.apiKey}`,
+        "x-api-key": options.apiKey,
+      },
+    });
+
+    expect(modelHeaders).toHaveLength(1);
+    expect(modelHeaders[0]?.get("authorization")).toBe(
+      "Bearer refreshed-access-token",
+    );
+    expect(modelHeaders[0]?.get("x-api-key")).toBeNull();
+  });
+
+  it("persists rotated refresh tokens from OAuth refresh responses", async () => {
+    vi.stubEnv("NOUMENA_ISSUER_BASE_URL", "https://issuer.noumena.test");
+    const { authSet, input } = createMockPluginInput();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(
+        async () =>
+          new Response(
+            JSON.stringify({
+              access_token: "rotated-access-token",
+              refresh_token: "rotated-refresh-token",
+              expires_in: 120,
+            }),
+            { headers: { "content-type": "application/json" } },
+          ),
+      ),
+    );
+    const auth = await loadAuthHook(input);
+    if (!auth.loader) {
+      throw new Error("Noumena auth hook did not register a loader");
+    }
+
+    await auth.loader(
+      async () => ({
+        type: "oauth",
+        access: "expired-access-token",
+        refresh: "stored-refresh-token",
+        expires: Date.now() - 1,
+      }),
+      {} as Parameters<typeof auth.loader>[1],
+    );
+
+    expect(authSet).toHaveBeenCalledOnce();
+    expect(authSet.mock.calls[0]?.[0]).toMatchObject({
+      body: {
+        type: "oauth",
+        access: "rotated-access-token",
+        refresh: "rotated-refresh-token",
+      },
+    });
+  });
+
+  it("fails expired OAuth loading when token refresh fails", async () => {
+    vi.stubEnv("NOUMENA_ISSUER_BASE_URL", "https://issuer.noumena.test");
+    const { authSet, input } = createMockPluginInput();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () =>
+        new Response("unauthorized", { status: 401 }),
+      ),
+    );
+    const auth = await loadAuthHook(input);
+    if (!auth.loader) {
+      throw new Error("Noumena auth hook did not register a loader");
+    }
+
+    await expect(
+      auth.loader(
+        async () => ({
+          type: "oauth",
+          access: "expired-access-token",
+          refresh: "stored-refresh-token",
+          expires: Date.now() - 1,
+        }),
+        {} as Parameters<typeof auth.loader>[1],
+      ),
+    ).rejects.toThrow("Noumena OAuth token refresh failed with HTTP 401");
+    expect(authSet).not.toHaveBeenCalled();
+  });
+
+  it("fails expired OAuth loading when refreshed credentials cannot be persisted", async () => {
+    vi.stubEnv("NOUMENA_ISSUER_BASE_URL", "https://issuer.noumena.test");
+    const authSet = vi.fn(async (_options: MockAuthSetOptions) =>
+      createAuthSetResult(undefined, { message: "bad request" }),
+    );
+    const { input } = createMockPluginInput(authSet);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(
+        async () =>
+          new Response(
+            JSON.stringify({
+              access_token: "refreshed-access-token",
+              expires_in: 120,
+            }),
+            { headers: { "content-type": "application/json" } },
+          ),
+      ),
+    );
+    const auth = await loadAuthHook(input);
+    if (!auth.loader) {
+      throw new Error("Noumena auth hook did not register a loader");
+    }
+
+    await expect(
+      auth.loader(
+        async () => ({
+          type: "oauth",
+          access: "expired-access-token",
+          refresh: "stored-refresh-token",
+          expires: Date.now() - 1,
+        }),
+        {} as Parameters<typeof auth.loader>[1],
+      ),
+    ).rejects.toThrow("Failed to persist refreshed Noumena OAuth credentials");
+    expect(authSet).toHaveBeenCalledOnce();
+  });
+
+  it("coalesces concurrent expired OAuth refreshes in one plugin process", async () => {
+    vi.stubEnv("NOUMENA_ISSUER_BASE_URL", "https://issuer.noumena.test");
+    const { authSet, input } = createMockPluginInput();
+    let resolveRefresh: (() => void) | undefined;
+    const refreshReady = new Promise<void>((resolve) => {
+      resolveRefresh = resolve;
+    });
+    const tokenBodies: URLSearchParams[] = [];
+    const modelHeaders: Headers[] = [];
+    const fetchMock = vi.fn<typeof fetch>(
+      async (request: RequestInfo | URL, init?: RequestInit) => {
+        const url = request instanceof Request ? request.url : String(request);
+
+        if (url === "https://issuer.noumena.test/oauth/token") {
+          tokenBodies.push(init?.body as URLSearchParams);
+          await refreshReady;
+          return new Response(
+            JSON.stringify({
+              access_token: "coalesced-access-token",
+              refresh_token: "coalesced-refresh-token",
+              expires_in: 120,
+            }),
+            { headers: { "content-type": "application/json" } },
+          );
+        }
+
+        modelHeaders.push(new Headers(init?.headers));
+        return new Response("ok", { status: 200 });
+      },
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const auth = await loadAuthHook(input);
+    if (!auth.loader) {
+      throw new Error("Noumena auth hook did not register a loader");
+    }
+    const loadExpiredAuth = async () => ({
+      type: "oauth" as const,
+      access: "expired-access-token",
+      refresh: "stored-refresh-token",
+      expires: Date.now() - 1,
+    });
+
+    const first = auth.loader(
+      loadExpiredAuth,
+      {} as Parameters<typeof auth.loader>[1],
+    );
+    const second = auth.loader(
+      loadExpiredAuth,
+      {} as Parameters<typeof auth.loader>[1],
+    );
+    await Promise.resolve();
+    resolveRefresh?.();
+    const [firstOptions, secondOptions] = await Promise.all([first, second]);
+
+    expect(tokenBodies).toHaveLength(1);
+    expect(tokenBodies[0]?.get("refresh_token")).toBe("stored-refresh-token");
+    expect(authSet).toHaveBeenCalledOnce();
+    expect(authSet.mock.calls[0]?.[0]).toMatchObject({
+      body: {
+        access: "coalesced-access-token",
+        refresh: "coalesced-refresh-token",
+      },
+    });
+
+    await Promise.all([
+      (firstOptions.fetch as typeof fetch)(
+        "https://api.noumena.test/v1/chat/completions",
+      ),
+      (secondOptions.fetch as typeof fetch)(
+        "https://api.noumena.test/v1/chat/completions",
+      ),
+    ]);
+
+    expect(modelHeaders.map((headers) => headers.get("authorization"))).toEqual([
+      "Bearer coalesced-access-token",
+      "Bearer coalesced-access-token",
+    ]);
   });
 
   it("exchanges a browser OAuth callback code into opencode OAuth credentials", async () => {

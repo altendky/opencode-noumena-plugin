@@ -81,7 +81,13 @@ while unit tests remain the direct proof of this plugin's returned fetch helper.
 
 Stored OAuth credentials currently load into provider options with a dummy SDK
 API key and a fetch override that sends the stored access token as bearer auth
-with Noumena's OAuth beta header. Token expiry and refresh are not yet handled.
+with Noumena's OAuth beta header. Expired stored OAuth credentials refresh
+lazily through the refresh-token grant before provider options are returned, and
+the refreshed credentials are persisted through the public SDK auth client under
+provider ID `noumena`.
+The public SDK client available to plugins currently types `auth.set` with an
+OAuth body containing `access`, `refresh`, `expires`, and `enterpriseUrl`, but
+not `accountId`; refresh persistence therefore writes only those public fields.
 
 ## Environment Variables
 
@@ -112,8 +118,12 @@ Refresh behavior should:
 
 Cross-process refresh races are possible if multiple opencode processes use the
 same stored credential at once.
-The first implementation should document this rather than adding a lock unless a
-real issue appears.
+The first implementation documents this rather than adding a lock unless a real
+issue appears.
+The public plugin OAuth result supports `accountId`, but the public SDK
+`auth.set` type available through `PluginInput.client` does not. Refresh
+persistence currently follows the SDK type and does not write `accountId` back
+until a public compatible persistence path is confirmed.
 
 ## OAuth Defaults
 

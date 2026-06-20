@@ -167,13 +167,20 @@ Acceptance criteria:
 - Unit tests cover refresh, refresh failure, refresh-token rotation/preservation,
   persistence failure, concurrency, and request header behavior.
 
-Current implementation covers the non-refreshing stored credential loader paths:
-stored OAuth credentials return a dummy SDK API key plus a fetch override that
-sends `Authorization: Bearer <access token>` and
-`anthropic-beta: oauth-2025-04-20` while stripping SDK auth headers, and stored
-API-key credentials continue to return a fetch override that sends `x-api-key`.
-Token refresh, refreshed-credential persistence, refresh concurrency coalescing,
-and cross-process refresh-race documentation remain future Phase 5 work.
+Current implementation covers the stored credential loader paths: stored OAuth
+credentials return a dummy SDK API key plus a fetch override that sends
+`Authorization: Bearer <access token>` and
+`anthropic-beta: oauth-2025-04-20` while stripping SDK auth headers, expired
+OAuth credentials refresh through the refresh-token grant before the model
+request, refreshed credentials persist through the public SDK auth client under
+provider ID `noumena`, omitted refresh tokens are preserved, rotated refresh
+tokens are persisted, and concurrent refresh attempts are coalesced inside a
+single plugin process. Stored API-key credentials continue to return a fetch
+override that sends `x-api-key`. Cross-process refresh races remain a documented
+limitation rather than a locked path. The public SDK client available through
+`PluginInput.client` does not currently type `accountId` on `auth.set` OAuth
+bodies, so refresh persistence writes only the public SDK fields until a
+compatible public persistence path is confirmed.
 
 ## Phase 6: Env-Only API-Key Fetch Override
 

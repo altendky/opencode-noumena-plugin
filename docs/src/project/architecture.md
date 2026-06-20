@@ -75,6 +75,14 @@ options.
 For OAuth credentials, it should return a dummy API key plus a fetch override.
 The dummy key is needed because OpenAI-compatible SDKs usually require an API-key
 option even when actual auth is handled by custom fetch headers.
+Expired OAuth credentials refresh lazily in the loader before returning provider
+options, and refreshed credentials are persisted through the public SDK auth
+client under provider ID `noumena`.
+Concurrent refresh attempts are coalesced inside one plugin process; concurrent
+opencode processes can still race on the same stored credential.
+The public SDK auth-set body available to plugins does not currently include
+`accountId`, so refresh persistence writes only the public OAuth fields accepted
+by that SDK type.
 
 For stored API-key credentials, it should return a fetch override that sends the
 key as `x-api-key`.
