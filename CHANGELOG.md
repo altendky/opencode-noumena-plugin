@@ -30,6 +30,8 @@ once releases begin.
 - Local-only opencode smoke coverage for local plugin loading, packed tarball
   loading, installed tarball import, auth method discovery, mock model headers,
   and mocked OAuth callback flows.
+- GitHub Actions CI for build, typecheck, unit tests, mock smoke tests, dry-run
+  packing, and tarball install/import coverage.
 
 ### Changed
 

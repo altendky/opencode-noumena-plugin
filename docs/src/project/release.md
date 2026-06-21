@@ -53,6 +53,13 @@ Expected npm release checks:
 - Install the generated tarball into a temporary project.
 - Verify opencode can import the compiled plugin entry.
 
+The repository now includes a GitHub Actions CI workflow for pull requests,
+`main` branch pushes, and manual dispatch. It runs these checks without
+publishing, using the existing local/mock-only smoke suite for tarball
+install/import and opencode plugin loading coverage. The current CI smoke job
+installs the released `opencode-ai@1.17.8` CLI package; broader opencode version
+range verification remains a Phase 8 pre-publish task.
+
 Publishing should happen only on `v*` tag pushes.
 
 ## Documentation Release Notes

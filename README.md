@@ -32,11 +32,16 @@ Current local and mock-only coverage verifies:
 - Browser OAuth against a local mock authorize/token endpoint.
 - Public external-plugin OAuth method discovery and callback persistence.
 
+Repository CI is configured to run build, typecheck, unit tests, mock smoke tests,
+dry-run packaging, and tarball install/import coverage on pull requests and
+`main` branch pushes. The CI smoke job installs `opencode-ai@1.17.8` for the
+public opencode CLI under test.
+
 Open before first publish:
 
 - Confirm implemented defaults still match actual `ncode` behavior.
 - Determine the minimum supported opencode version and add `engines.opencode`.
-- Add CI for build, tests, pack dry-run, and tarball install/import smoke.
+- Keep CI green for build, tests, pack dry-run, and tarball install/import smoke.
 - Verify the real Noumena redirect allowlist for explicit loopback IP callbacks.
 - Decide whether hosted relay/manual OAuth or paste-code login can use public
   plugin APIs.
@@ -121,6 +126,9 @@ The minimum supported opencode version is not determined yet, so the package doe
 not declare `engines.opencode`.
 Current local smoke coverage has been run against the development opencode CLI
 available in this workspace, observed as `0.0.0-dev-202606182233`.
+Repository CI is configured to install and smoke-test against the released
+`opencode-ai@1.17.8` CLI package, but that single-version check is not yet a
+supported-version range.
 
 Before publish, compatibility smoke tests should prove the supported opencode
 range and the package should document that range here.
