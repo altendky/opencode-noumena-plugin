@@ -85,6 +85,46 @@ Tradeoff:
 
 - The plugin may not be perfectly equivalent to a first-class provider.
 
+## First-Release OAuth Scope
+
+Decision: first release scope includes the wired browser OAuth method and lazy
+stored OAuth refresh as local/mock-verified surfaces. Hosted relay/manual OAuth
+and paste-code login are deferred unless public contracts are confirmed before
+publish. Do not implement them through private opencode internals or unverified
+Noumena endpoints.
+
+Reasoning:
+
+- The public `@opencode-ai/plugin` OAuth method contract exposes the `auto` and
+  `code` callback shapes covered by local smoke tests.
+- Browser OAuth has local/mock-only smoke coverage through the public opencode
+  CLI and server routes, a mock OAuth issuer/token endpoint, and the
+  plugin-owned loopback callback server.
+- Token refresh has local/mock-only smoke coverage for refresh-token grants,
+  refreshed bearer model traffic, and public OAuth `auth.set` fields.
+- Hosted relay/manual behavior is not confirmed as a public Noumena contract that
+  an external plugin can use.
+- Paste-code login still needs a public opencode auth UI contract for collecting
+  and exchanging a code; do not infer one from private internals.
+- Real Noumena redirect allowlist verification may contact Noumena, so it
+  requires explicit approval and must remain outside CI.
+
+First-release note requirements:
+
+- If real redirect allowlist verification is not complete, describe browser OAuth
+  as local/mock-verified only.
+- State that hosted relay/manual OAuth and paste-code login are deferred.
+- State that OAuth token refresh has local/mock-only smoke coverage and no
+  real-token-endpoint verification.
+- Record only pass/fail summary for any approved allowlist check; do not record
+  tokens, authorization codes, refresh tokens, API keys, raw request headers, or
+  full real-service logs.
+
+Tradeoff:
+
+- This narrows the first release scope but avoids depending on private opencode
+  APIs or sending unapproved real Noumena traffic.
+
 ## Require Pinned Compatibility Evidence
 
 Decision: do not add `engines.opencode` or claim a supported opencode range from

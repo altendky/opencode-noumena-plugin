@@ -51,6 +51,8 @@ once releases begin.
   opening evidence.
 - Named local compatibility script for the proposed pinned pre-publish
   `opencode-ai` matrix.
+- First-release OAuth scope decision record deferring hosted relay/manual OAuth
+  and paste-code login unless public contracts are confirmed before publish.
 
 ### Changed
 

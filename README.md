@@ -55,8 +55,9 @@ Open before first publish:
 - Keep CI green for build, tests, pack dry-run/package-contents checks, and
   tarball install/import smoke.
 - Verify the real Noumena redirect allowlist for explicit loopback IP callbacks.
-- Use the release documentation's OAuth decision checklist to decide whether
-  hosted relay/manual OAuth or paste-code login can use public plugin APIs.
+- Confirm the recorded first-release OAuth scope decision; hosted relay/manual
+  OAuth and paste-code login remain deferred unless public plugin and Noumena
+  contracts are confirmed before publish.
 - Add and review a tag-triggered publish workflow from the release documentation
   before pushing the first `v*` tag.
 - Get explicit publish approval, cut a version, tag, and publish.

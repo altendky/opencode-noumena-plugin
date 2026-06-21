@@ -133,10 +133,16 @@ or real Noumena request details.
 
 ## OAuth Release-Scope Decision Prep
 
-Before the first release-prep PR, make an explicit release-scope decision for
-each unfinished OAuth surface. The decision can be either "implemented before
-publish" or "deferred and documented in first-release notes". Do not treat a
-green mock smoke run as evidence for a real Noumena contract.
+The current first-release OAuth scope decision is recorded in
+[Decisions](decisions.md#first-release-oauth-scope): browser OAuth and lazy
+stored OAuth refresh can ship as local/mock-verified surfaces, while hosted
+relay/manual OAuth and paste-code login are deferred unless public contracts are
+confirmed before publish. Do not treat a green mock smoke run as evidence for a
+real Noumena contract.
+
+Before the first release-prep PR, confirm that this decision still matches the
+desired release scope. Any changed decision must be either "implemented before
+publish" or "deferred and documented in first-release notes".
 
 Hosted relay/manual login and paste-code login feasibility can be prepared
 without Noumena traffic by inspecting only public surfaces:
@@ -154,8 +160,8 @@ Record the outcome in the release-prep PR as a short decision summary. Include
 the inspected public surfaces, the chosen first-release scope, the planned
 release-note wording, and whether any follow-up implementation can remain
 local-only and mock-only. If feasibility depends on private APIs or unverified
-Noumena endpoints, defer that flow instead of implementing it in the external
-plugin.
+Noumena endpoints, keep that flow deferred instead of implementing it in the
+external plugin.
 
 Real Noumena redirect allowlist verification is separate from mock OAuth smoke
 coverage. It may contact Noumena, so it must not run in CI and must not happen
