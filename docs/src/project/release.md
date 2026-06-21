@@ -58,9 +58,31 @@ The repository now includes a GitHub Actions CI workflow for pull requests,
 publishing, using the existing local/mock-only smoke suite for tarball
 install/import and opencode plugin loading coverage. The current CI smoke job
 installs the released `opencode-ai@1.17.8` CLI package; broader opencode version
-range verification remains a Phase 8 pre-publish task.
+range verification remains a Phase 8 pre-publish task. Manual workflow dispatch
+accepts an `opencode_cli_versions` JSON array for exploratory compatibility
+smoke runs against additional released CLI versions.
 
 Publishing should happen only on `v*` tag pushes.
+
+## opencode Compatibility Strategy
+
+Do not declare a supported opencode range from a single passing CLI version.
+
+Before adding `engines.opencode`, run mock-only compatibility smoke checks
+against pinned released `opencode-ai` versions that bracket the candidate
+minimum and current release. Local probes can use:
+
+```sh
+mise exec -- npm run test:compat -- 1.17.8
+```
+
+`OPENCODE_COMPAT_VERSIONS` or additional command arguments can run the same
+smoke suite against multiple version specs. Mutable dist-tags such as `latest`
+may be useful for drift detection, but do not use them as support evidence.
+
+Add `engines.opencode` only after the chosen range passes the tarball
+install/import and plugin-loading smoke checks, and after confirming opencode
+honors that engine field for plugin packages.
 
 ## Documentation Release Notes
 

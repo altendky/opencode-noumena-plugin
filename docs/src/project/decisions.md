@@ -84,3 +84,22 @@ Reasoning:
 Tradeoff:
 
 - The plugin may not be perfectly equivalent to a first-class provider.
+
+## Require Pinned Compatibility Evidence
+
+Decision: do not add `engines.opencode` or claim a supported opencode range from
+one passing CLI version.
+
+Reasoning:
+
+- External plugin loading, auth methods, provider injection, and fetch override
+  ordering are all opencode-version-sensitive.
+- The current CI smoke against `opencode-ai@1.17.8` is useful release-readiness
+  evidence, but it does not prove a minimum supported range.
+- A local compatibility runner and manual CI matrix can test additional released
+  versions without sending Noumena traffic.
+
+Tradeoff:
+
+- The package stays conservative and omits `engines.opencode` until a pinned
+  version matrix is chosen and passes.

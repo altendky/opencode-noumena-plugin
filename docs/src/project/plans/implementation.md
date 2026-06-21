@@ -261,9 +261,11 @@ pull requests, `main` branch pushes, and manual dispatch. It runs build,
 typecheck, unit tests, the existing local/mock-only smoke suite, dry-run
 packaging, and the smoke suite's generated-tarball install/import checks. The CI
 smoke job installs `opencode-ai@1.17.8`, which is one tested released CLI version
-but does not yet establish the minimum supported opencode range. Do not publish
-until defaults are reconfirmed against actual `ncode`, compatibility range and
-`engines.opencode` are decided, hosted relay/manual or paste-code OAuth
-feasibility is resolved, token-refresh smoke coverage is added or consciously
-deferred, real Noumena redirect allowlist behavior is verified, and explicit
-publish approval is given.
+but does not yet establish the minimum supported opencode range. A local
+mock-only compatibility smoke runner and manual CI dispatch version matrix now
+make additional released CLI probes repeatable without declaring support
+prematurely. Do not publish until defaults are reconfirmed against actual
+`ncode`, compatibility range and `engines.opencode` are decided,
+hosted relay/manual or paste-code OAuth feasibility is resolved, token-refresh
+smoke coverage is added or consciously deferred, real Noumena redirect allowlist
+behavior is verified, and explicit publish approval is given.

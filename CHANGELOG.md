@@ -32,6 +32,8 @@ once releases begin.
   and mocked OAuth callback flows.
 - GitHub Actions CI for build, typecheck, unit tests, mock smoke tests, dry-run
   packing, and tarball install/import coverage.
+- Mock-only compatibility smoke runner and manual CI version-matrix input for
+  probing additional `opencode-ai` CLI versions before declaring support.
 
 ### Changed
 

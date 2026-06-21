@@ -35,7 +35,8 @@ Current local and mock-only coverage verifies:
 Repository CI is configured to run build, typecheck, unit tests, mock smoke tests,
 dry-run packaging, and tarball install/import coverage on pull requests and
 `main` branch pushes. The CI smoke job installs `opencode-ai@1.17.8` for the
-public opencode CLI under test.
+public opencode CLI under test. The manual CI dispatch accepts an
+`opencode_cli_versions` JSON array for exploratory compatibility smoke runs.
 
 Open before first publish:
 
@@ -130,8 +131,21 @@ Repository CI is configured to install and smoke-test against the released
 `opencode-ai@1.17.8` CLI package, but that single-version check is not yet a
 supported-version range.
 
+Compatibility probes are mock-only and can be run locally against explicit
+released CLI versions:
+
+```sh
+mise exec -- npm run test:compat -- 1.17.8
+```
+
+To test more than one candidate version, pass multiple version specs or set
+`OPENCODE_COMPAT_VERSIONS`. Mutable dist-tags such as `latest` are useful for
+exploratory drift checks, but support decisions should be based on pinned
+released versions.
+
 Before publish, compatibility smoke tests should prove the supported opencode
-range and the package should document that range here.
+range, the package should document that range here, and `engines.opencode`
+should be added if opencode recognizes it for plugin packages.
 
 ## Scope
 
@@ -172,6 +186,7 @@ mise exec -- npm run build
 mise exec -- npm run typecheck
 mise exec -- npm test
 mise exec -- npm run test:smoke
+mise exec -- npm run test:compat -- 1.17.8
 mise exec -- npm run pack:dry-run
 ```
 

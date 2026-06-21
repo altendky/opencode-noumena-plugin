@@ -33,6 +33,6 @@
 
 - What exact `main` and `exports` shape does opencode require for compiled server
   plugin entries?
-- Before publish, should CI test against latest opencode only or a small version
-  matrix?
+- Which pinned released opencode version matrix should establish the first
+  supported range before publish?
 - Should the package be unscoped or under a future npm scope?

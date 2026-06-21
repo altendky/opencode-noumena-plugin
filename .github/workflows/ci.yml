@@ -6,19 +6,28 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      opencode_cli_versions:
+        description: JSON array of opencode-ai versions to smoke-test.
+        required: false
+        default: '["1.17.8"]'
 
 permissions:
   contents: read
 
 jobs:
   checks:
-    name: Build, Test, Smoke, And Pack
+    name: Build, Test, Smoke, And Pack (${{ matrix.opencode_cli_version }})
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        opencode_cli_version: ${{ fromJSON(github.event.inputs.opencode_cli_versions || '["1.17.8"]') }}
     env:
       CI: "1"
       NO_COLOR: "1"
-      OPENCODE_CLI_VERSION: "1.17.8"
+      OPENCODE_CLI_VERSION: ${{ matrix.opencode_cli_version }}
       OPENCODE_NOUMENA_SMOKE_ROOT: /tmp/opencode-noumena-smoke
       npm_config_cache: /tmp/opencode-noumena-npm-cache
 
