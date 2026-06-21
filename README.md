@@ -36,12 +36,14 @@ Repository CI is configured to run build, typecheck, unit tests, mock smoke test
 dry-run packaging, and tarball install/import coverage on pull requests and
 `main` branch pushes. The CI smoke job installs `opencode-ai@1.17.8` for the
 public opencode CLI under test. The manual CI dispatch accepts an
-`opencode_cli_versions` JSON array for exploratory compatibility smoke runs.
+`opencode_cli_versions` JSON array for exploratory compatibility smoke runs and
+defaults to the current proposed pinned pre-publish matrix.
 
 Open before first publish:
 
 - Confirm implemented defaults still match actual `ncode` behavior.
-- Determine the minimum supported opencode version and add `engines.opencode`.
+- Determine the minimum supported opencode version, confirm opencode plugin
+  engine-field behavior, and add `engines.opencode` if appropriate.
 - Keep CI green for build, tests, pack dry-run, and tarball install/import smoke.
 - Verify the real Noumena redirect allowlist for explicit loopback IP callbacks.
 - Decide whether hosted relay/manual OAuth or paste-code login can use public
@@ -131,17 +133,29 @@ Repository CI is configured to install and smoke-test against the released
 `opencode-ai@1.17.8` CLI package, but that single-version check is not yet a
 supported-version range.
 
+Mock-only compatibility smoke passed locally on 2026-06-21 against these pinned
+released CLI packages:
+
+- `opencode-ai@1.15.13`
+- `opencode-ai@1.16.2`
+- `opencode-ai@1.17.8`
+- `opencode-ai@1.17.9`
+
+This is release-readiness evidence, not a declared support range, until the
+minimum version and opencode plugin engine-field behavior are confirmed.
+
 Compatibility probes are mock-only and can be run locally against explicit
 released CLI versions:
 
 ```sh
-mise exec -- npm run test:compat -- 1.17.8
+mise exec -- npm run test:compat -- 1.15.13 1.16.2 1.17.8 1.17.9
 ```
 
 To test more than one candidate version, pass multiple version specs or set
 `OPENCODE_COMPAT_VERSIONS`. Mutable dist-tags such as `latest` are useful for
 exploratory drift checks, but support decisions should be based on pinned
-released versions.
+released versions. Slow compatibility runs can raise the per-version smoke
+timeout with `OPENCODE_NOUMENA_COMPAT_SMOKE_TIMEOUT_MS`.
 
 Before publish, compatibility smoke tests should prove the supported opencode
 range, the package should document that range here, and `engines.opencode`

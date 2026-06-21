@@ -264,8 +264,11 @@ smoke job installs `opencode-ai@1.17.8`, which is one tested released CLI versio
 but does not yet establish the minimum supported opencode range. A local
 mock-only compatibility smoke runner and manual CI dispatch version matrix now
 make additional released CLI probes repeatable without declaring support
-prematurely. Do not publish until defaults are reconfirmed against actual
-`ncode`, compatibility range and `engines.opencode` are decided,
+prematurely. Local compatibility smoke passed on 2026-06-21 against pinned
+released CLI packages `opencode-ai@1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9`,
+with one all-version batch timeout on `1.17.9` that passed on isolated rerun.
+Do not publish until defaults are reconfirmed against actual `ncode`,
+compatibility range and `engines.opencode` are decided,
 hosted relay/manual or paste-code OAuth feasibility is resolved, token-refresh
 smoke coverage is added or consciously deferred, real Noumena redirect allowlist
 behavior is verified, and explicit publish approval is given.

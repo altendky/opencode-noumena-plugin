@@ -8,6 +8,10 @@ const repoRoot = path.resolve(
   "..",
 );
 const defaultVersion = process.env.OPENCODE_CLI_VERSION ?? "1.17.8";
+const smokeTimeout = parsePositiveIntegerEnv(
+  "OPENCODE_NOUMENA_COMPAT_SMOKE_TIMEOUT_MS",
+  300_000,
+);
 const secretEnvKeys = [
   "NOUMENA_API_KEY",
   "NOUMENA_BASE_URL",
@@ -17,6 +21,20 @@ const secretEnvKeys = [
   "NPM_TOKEN",
   "NODE_AUTH_TOKEN",
 ];
+
+function parsePositiveIntegerEnv(name, fallback) {
+  const raw = process.env[name];
+  if (raw === undefined || raw === "") return fallback;
+
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    throw new Error(
+      `${name} must be a positive integer, got ${JSON.stringify(raw)}`,
+    );
+  }
+
+  return value;
+}
 
 function parseVersions() {
   const envVersions = process.env.OPENCODE_COMPAT_VERSIONS
@@ -139,11 +157,18 @@ async function runSmoke(root, version) {
   console.log(
     `Testing opencode-ai@${version} with opencode ${versionResult.stdout.trim()}`,
   );
-  run("npm", ["run", "test:smoke"], {
-    cwd: repoRoot,
-    env,
-    timeout: 240_000,
-  });
+  try {
+    run("npm", ["run", "test:smoke"], {
+      cwd: repoRoot,
+      env,
+      timeout: smokeTimeout,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `Compatibility smoke failed for opencode-ai@${version}: ${message}`,
+    );
+  }
 }
 
 const root = await makeRoot();

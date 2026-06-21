@@ -33,6 +33,7 @@
 
 - What exact `main` and `exports` shape does opencode require for compiled server
   plugin entries?
-- Which pinned released opencode version matrix should establish the first
-  supported range before publish?
+- Should the first supported range be based on the currently probed pinned
+  `opencode-ai` matrix (`1.15.13`, `1.16.2`, `1.17.8`, `1.17.9`), or should it
+  be expanded before publish?
 - Should the package be unscoped or under a future npm scope?

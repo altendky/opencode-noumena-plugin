@@ -96,6 +96,9 @@ Reasoning:
   ordering are all opencode-version-sensitive.
 - The current CI smoke against `opencode-ai@1.17.8` is useful release-readiness
   evidence, but it does not prove a minimum supported range.
+- Local mock-only compatibility smoke passed on 2026-06-21 against pinned
+  released packages `opencode-ai@1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9`, but
+  that evidence still needs to be turned into an intentional support policy.
 - A local compatibility runner and manual CI matrix can test additional released
   versions without sending Noumena traffic.
 

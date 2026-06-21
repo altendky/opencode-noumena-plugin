@@ -60,7 +60,9 @@ install/import and opencode plugin loading coverage. The current CI smoke job
 installs the released `opencode-ai@1.17.8` CLI package; broader opencode version
 range verification remains a Phase 8 pre-publish task. Manual workflow dispatch
 accepts an `opencode_cli_versions` JSON array for exploratory compatibility
-smoke runs against additional released CLI versions.
+smoke runs against additional released CLI versions. Manual dispatch defaults to
+the current proposed pinned pre-publish matrix: `1.15.13`, `1.16.2`, `1.17.8`,
+and `1.17.9`.
 
 Publishing should happen only on `v*` tag pushes.
 
@@ -73,12 +75,21 @@ against pinned released `opencode-ai` versions that bracket the candidate
 minimum and current release. Local probes can use:
 
 ```sh
-mise exec -- npm run test:compat -- 1.17.8
+mise exec -- npm run test:compat -- 1.15.13 1.16.2 1.17.8 1.17.9
 ```
 
 `OPENCODE_COMPAT_VERSIONS` or additional command arguments can run the same
 smoke suite against multiple version specs. Mutable dist-tags such as `latest`
 may be useful for drift detection, but do not use them as support evidence.
+Slow compatibility runs can raise the per-version smoke timeout with
+`OPENCODE_NOUMENA_COMPAT_SMOKE_TIMEOUT_MS`.
+
+Current local evidence from 2026-06-21: the mock-only compatibility runner passed
+against `opencode-ai@1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9` without Noumena
+traffic. One all-version batch run hit the previous 240s per-version timeout on
+`1.17.9`; an isolated rerun of `1.17.9` passed with the warmed cache. Treat this
+as useful evidence, not a support declaration, until the matrix is repeated in CI
+and opencode plugin engine-field behavior is confirmed.
 
 Add `engines.opencode` only after the chosen range passes the tarball
 install/import and plugin-loading smoke checks, and after confirming opencode

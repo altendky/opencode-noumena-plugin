@@ -34,8 +34,12 @@ once releases begin.
   packing, and tarball install/import coverage.
 - Mock-only compatibility smoke runner and manual CI version-matrix input for
   probing additional `opencode-ai` CLI versions before declaring support.
+- Local mock-only compatibility evidence for pinned `opencode-ai` releases
+  `1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9`.
 
 ### Changed
 
 - Updated the README from planned wording to current usage, compatibility status,
   auth modes, smoke coverage, and known release-readiness gaps.
+- Made compatibility smoke failures identify the tested `opencode-ai` version and
+  made the per-version smoke timeout configurable.
