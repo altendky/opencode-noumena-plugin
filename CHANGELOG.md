@@ -53,6 +53,8 @@ once releases begin.
   `opencode-ai` matrix.
 - First-release OAuth scope decision record deferring hosted relay/manual OAuth
   and paste-code login unless public contracts are confirmed before publish.
+- Release-prep evidence packet template with no-secrets evidence fields and a
+  first-release notes draft.
 
 ### Changed
 

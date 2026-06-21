@@ -58,6 +58,8 @@ Open before first publish:
 - Confirm the recorded first-release OAuth scope decision; hosted relay/manual
   OAuth and paste-code login remain deferred unless public plugin and Noumena
   contracts are confirmed before publish.
+- Fill the release-prep evidence packet with CI links, local command summaries,
+  package contents, compatibility policy, OAuth scope, and release notes.
 - Add and review a tag-triggered publish workflow from the release documentation
   before pushing the first `v*` tag.
 - Get explicit publish approval, cut a version, tag, and publish.
@@ -185,10 +187,10 @@ Before publish, compatibility smoke tests should prove the supported opencode
 range, the package should document that range here, and any `engines.opencode`
 field should be added only after deciding whether it is advisory or enforced for
 the supported opencode range.
-The release documentation includes the current support-policy draft and the CI
-evidence checklist for turning smoke results into a support statement. It also
-includes the OAuth release-scope decision checklist and a draft tag-triggered
-publish workflow shape; no publishing workflow is enabled yet.
+The release documentation includes the current support-policy draft, CI evidence
+checklist, release-prep evidence packet template, OAuth release-scope decision
+checklist, and draft tag-triggered publish workflow shape; no publishing
+workflow is enabled yet.
 
 ## Scope
 

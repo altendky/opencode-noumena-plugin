@@ -108,6 +108,8 @@ Publishing should happen only on `v*` tag pushes.
 
 The first release-prep PR should include a concise evidence packet in the PR body
 or a linked PR comment. Include summaries and links, not raw logs.
+Use the reusable [release-prep evidence packet](release-prep-evidence.md)
+template as the starting point.
 
 Expected evidence:
 

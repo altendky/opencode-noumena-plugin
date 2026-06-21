@@ -1,0 +1,148 @@
+# Release-Prep Evidence Packet
+
+Use this template in the first release-prep PR body or in a linked PR comment.
+Keep the packet concise: include command summaries, pass/fail status, and links.
+Do not paste raw logs.
+
+Do not include tokens, API keys, refresh tokens, authorization codes, bearer
+headers, raw real-service request details, or full real-service logs.
+
+## Release Candidate
+
+| Field | Value |
+| ----- | ----- |
+| Package version | `0.0.0` or `N/A` until bumped |
+| Release-prep PR | `N/A` until opened |
+| Release commit | `N/A` until selected |
+| Proposed tag | `vX.Y.Z` or `N/A` |
+| npm package name | `opencode-noumena-plugin` |
+| Publish route | `GitHub Actions OIDC trusted publishing` or `N/A` |
+
+## CI Evidence
+
+| Evidence | Result |
+| -------- | ------ |
+| Default pinned matrix CI run URL | `N/A` |
+| Default pinned matrix versions | `1.15.13`, `1.16.2`, `1.17.8`, `1.17.9` |
+| Manual-dispatch matrix run URL | `N/A` |
+| Manual-dispatch matrix versions | `N/A` |
+| Build | `N/A` |
+| Typecheck | `N/A` |
+| Unit tests | `N/A` |
+| Mock smoke test | `N/A` |
+| Engine-field smoke | `N/A` |
+| Dry-run pack and contents check | `N/A` |
+
+CI evidence should link the GitHub Actions run for the release-prep PR. Manual
+dispatch evidence is optional and should list exact pinned released
+`opencode-ai` versions if it differs from the default matrix.
+
+## Local Evidence
+
+| Command | Result | Notes |
+| ------- | ------ | ----- |
+| `mise exec -- npm run build` | `N/A` | |
+| `mise exec -- npm run typecheck` | `N/A` | |
+| `mise exec -- npm test` | `N/A` | |
+| `mise exec -- npm run test:smoke` | `N/A` | Use only local mock endpoints. |
+| `mise exec -- npm run test:compat:pinned` | `N/A` | Use exact pinned versions only. |
+| `mise exec -- npm run test:engines` | `N/A` | Public engine-field probe only. |
+| `mise exec -- npm run pack:dry-run` | `N/A` | Run after build; do not run in parallel with build. |
+| `mise exec -- mdbook build docs && mise exec -- mdbook test docs` | `N/A` | Documentation only. |
+
+Use isolated temporary roots for smoke and compatibility runs, for example under
+`${TMPDIR:-/tmp}/agents/`. Summarize the result and artifact policy only.
+
+## Package Contents
+
+| Expected package content | Result |
+| ------------------------ | ------ |
+| `dist/` compiled JavaScript and declarations | `N/A` |
+| `README.md` | `N/A` |
+| `CHANGELOG.md` | `N/A` |
+| `LICENSE-MIT` | `N/A` |
+| `LICENSE-APACHE` | `N/A` |
+| `package.json` | `N/A` |
+| No extra top-level files | `N/A` |
+
+Record the `npm pack --dry-run` package-file summary, not the full npm output.
+
+## Compatibility Decision
+
+| Question | Release answer |
+| -------- | -------------- |
+| Minimum supported opencode version | `Undecided` |
+| Support shape | `Undecided`: open-ended range or tested-version set |
+| `engines.opencode` | `Absent` unless intentionally added |
+| Evidence basis | `N/A` |
+| Mutable dist-tags used | `No`; if yes, drift-only evidence |
+
+Do not declare a support range from a single passing version. If
+`engines.opencode` remains absent, state that compatibility is documented rather
+than enforced for the release.
+
+## OAuth Scope Decision
+
+| Question | Release answer |
+| -------- | -------------- |
+| Browser OAuth | Local/mock-verified only unless real allowlist verification is approved. |
+| Lazy stored OAuth refresh | Local/mock-verified only unless real token-endpoint verification is approved. |
+| Hosted relay/manual OAuth | Deferred unless public contracts are confirmed before publish. |
+| Paste-code login | Deferred unless public contracts are confirmed before publish. |
+| Real redirect allowlist verification | `Not run` unless explicitly approved. |
+| Actual browser opening assertion | Delegated to opencode unless a public mock-only assertion is added. |
+
+If any approved real Noumena verification is performed, record only pass/fail
+status, timestamp, client ID class, and redirect URI forms tested.
+
+## Defaults Recheck
+
+| Default | Result |
+| ------- | ------ |
+| Provider base URL | `N/A` |
+| OAuth authorize URL | `N/A` |
+| OAuth token URL | `N/A` |
+| OAuth client ID | `N/A` |
+| OAuth scopes | `N/A` |
+| Kimi model ID | `N/A` |
+| Kimi display name | `N/A` |
+| Kimi context and output limits | `N/A` |
+| Pricing status | `Unknown pricing` unless official pricing is available. |
+
+Use public `ncode` behavior or public Noumena documentation for this recheck.
+Do not inspect private opencode internals.
+
+## Release Notes Draft
+
+Use this draft as the starting point for first-release notes:
+
+```markdown
+## opencode-noumena-plugin X.Y.Z
+
+Initial external opencode plugin release for Noumena provider support.
+
+Supported surfaces:
+
+- Registers the `noumena` provider and `noumena/kimi-2.7-coder` model.
+- Supports stored Noumena API-key login with `x-api-key` request headers.
+- Supports env-only `NOUMENA_API_KEY` authentication without stored credentials.
+- Supports browser OAuth with PKCE and explicit loopback IP callbacks.
+- Supports lazy stored OAuth token refresh before model requests.
+
+Compatibility:
+
+- Supported opencode version policy: <fill in release decision>.
+- `engines.opencode`: <absent or intentional range>.
+
+Known limitations:
+
+- Hosted relay/manual OAuth and paste-code login are deferred.
+- Browser OAuth is local/mock-verified only unless real Noumena redirect
+  allowlist verification is approved and completed.
+- OAuth token refresh is local/mock-verified only unless real Noumena token
+  endpoint verification is approved and completed.
+- Actual browser opening is delegated to opencode's public OAuth flow.
+- Cross-process OAuth refresh races are documented but not locked.
+- Kimi pricing is omitted until Noumena provides official pricing.
+- Core-only opencode provider behavior is not implemented through private APIs.
+```
