@@ -27,6 +27,8 @@ once releases begin.
   validation, token exchange, and local mock issuer smoke coverage.
 - Stored OAuth auth-loader support with lazy refresh, refresh-token preservation,
   persistence through the public SDK client, and in-process refresh coalescing.
+- Mock-only OAuth token-refresh smoke coverage for refresh-token grant shape,
+  refreshed bearer model traffic, and refreshed public OAuth `auth.set` fields.
 - Local-only opencode smoke coverage for local plugin loading, packed tarball
   loading, installed tarball import, auth method discovery, mock model headers,
   and mocked OAuth callback flows.
@@ -39,8 +41,8 @@ once releases begin.
 - Public local `engines.opencode` fixture probe for opencode tarball plugin
   loading behavior.
 - Release-readiness documentation for pre-publish gates, candidate compatibility
-  support policy, CI evidence expectations, and a local-only token-refresh smoke
-  plan.
+  support policy, CI evidence expectations, and local-only token-refresh smoke
+  coverage.
 - First-release evidence-packet checklist and tag-triggered publish workflow
   draft, without enabling publishing.
 
@@ -56,3 +58,5 @@ once releases begin.
 - Updated CI defaults so PR, push, and manual runs use the proposed pinned
   pre-publish `opencode-ai` matrix.
 - Included `CHANGELOG.md` in the eventual npm package file list.
+- Updated release-readiness docs now that token-refresh smoke coverage is
+  implemented instead of only planned.

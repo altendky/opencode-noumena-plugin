@@ -24,6 +24,13 @@ const oauthBrowserAuthorizationCode = "opencode-noumena-smoke-oauth-browser-code
 const oauthBrowserAccessToken = "opencode-noumena-smoke-oauth-browser-access";
 const oauthBrowserRefreshToken = "opencode-noumena-smoke-oauth-browser-refresh";
 const oauthBrowserClientID = "opencode-noumena-smoke-oauth-client";
+const oauthRefreshExpiredAccessToken =
+  "opencode-noumena-smoke-oauth-refresh-expired-access";
+const oauthRefreshStoredRefreshToken =
+  "opencode-noumena-smoke-oauth-refresh-stored-refresh";
+const oauthRefreshAccessToken = "opencode-noumena-smoke-oauth-refresh-access";
+const oauthRefreshRotatedRefreshToken =
+  "opencode-noumena-smoke-oauth-refresh-rotated-refresh";
 const oauthMockAuthorizationCode = "opencode-noumena-smoke-authorization-code";
 const oauthAutoAccessToken = "opencode-noumena-smoke-oauth-auto-access";
 const oauthAutoRefreshToken = "opencode-noumena-smoke-oauth-auto-refresh";
@@ -49,6 +56,10 @@ function redact(value) {
     .replaceAll(oauthBrowserAuthorizationCode, "<redacted>")
     .replaceAll(oauthBrowserAccessToken, "<redacted>")
     .replaceAll(oauthBrowserRefreshToken, "<redacted>")
+    .replaceAll(oauthRefreshExpiredAccessToken, "<redacted>")
+    .replaceAll(oauthRefreshStoredRefreshToken, "<redacted>")
+    .replaceAll(oauthRefreshAccessToken, "<redacted>")
+    .replaceAll(oauthRefreshRotatedRefreshToken, "<redacted>")
     .replaceAll(oauthMockAuthorizationCode, "<redacted>")
     .replaceAll(oauthAutoAccessToken, "<redacted>")
     .replaceAll(oauthAutoRefreshToken, "<redacted>")
@@ -174,7 +185,7 @@ function assertNoPluginErrorsInOutput(output) {
     !/Failed to (?:install|load) plugin|failed to load plugin|plugin config hook failed/.test(
       logs,
     ),
-    `Unexpected plugin loader error:\n${logs}`,
+    `Unexpected plugin loader error:\n${redact(logs)}`,
   );
 }
 
@@ -642,6 +653,122 @@ function assertNoumenaOAuthBrowserLogin(result) {
     result.auth.noumena.accountId === "mock-browser-account" &&
       result.auth.noumena.enterpriseUrl === "https://enterprise.noumena.test",
     "Expected real browser OAuth login to preserve OAuth extra fields",
+  );
+}
+
+function assertNoumenaOAuthRefreshModelHeaders(result) {
+  assertNoPluginErrorsInOutput(result.serverOutput);
+  assert(
+    result.setStatus === 200 && result.setBody === "true",
+    [
+      "Expected public auth storage endpoint to persist expired Noumena OAuth credentials before refresh.",
+      `status: ${result.setStatus}`,
+      `body: ${redact(result.setBody)}`,
+    ].join("\n"),
+  );
+  assert(
+    result.createStatus === 200,
+    [
+      `Expected OAuth refresh session creation to succeed, got ${result.createStatus}`,
+      result.createBody ? redact(result.createBody) : undefined,
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  );
+  assert(
+    result.promptStatus === 204,
+    [
+      `Expected OAuth refresh async prompt admission to succeed, got ${result.promptStatus}`,
+      result.promptBody ? redact(result.promptBody) : undefined,
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  );
+  assert(
+    result.loaderMarker?.invoked === true,
+    "Expected opencode to invoke the Noumena plugin auth.loader for expired OAuth auth",
+  );
+  assert(
+    result.loaderMarker?.hasFetch === true,
+    "Expected the Noumena plugin auth.loader to return a fetch override after OAuth refresh",
+  );
+  assert(
+    result.tokenRequests.length === 1,
+    `Expected exactly one OAuth refresh token request, got ${result.tokenRequests.length}`,
+  );
+
+  const tokenRequest = result.tokenRequests[0];
+  const tokenBody = new URLSearchParams(tokenRequest.body);
+  assert(tokenRequest.method === "POST", "Expected OAuth refresh to use POST");
+  assert(tokenRequest.url === "/oauth/token", "Expected OAuth refresh token URL path");
+  assert(
+    headerValue(tokenRequest.headers, "anthropic-beta") === "oauth-2025-04-20",
+    "Expected OAuth refresh to include the Noumena OAuth beta header",
+  );
+  assert(
+    tokenBody.get("grant_type") === "refresh_token",
+    "Expected OAuth refresh to use refresh_token grant",
+  );
+  assert(
+    tokenBody.get("refresh_token") === oauthRefreshStoredRefreshToken,
+    "Expected OAuth refresh to send the stored mock refresh token",
+  );
+  assert(
+    tokenBody.get("client_id") === oauthBrowserClientID,
+    "Expected OAuth refresh to use the smoke client ID",
+  );
+  assert(
+    result.modelRequest.url.startsWith("/v1/"),
+    `Expected the OAuth refresh model request to use the configured /v1 mock base URL, got ${result.modelRequest.url}`,
+  );
+
+  const authorization = headerValue(result.modelRequest.headers, "authorization");
+  const apiKey = headerValue(result.modelRequest.headers, "x-api-key");
+  assert(
+    authorization === `Bearer ${oauthRefreshAccessToken}`,
+    "Expected the model request to use the refreshed OAuth access token",
+  );
+  assert(
+    apiKey === undefined,
+    "Expected the OAuth model request to omit x-api-key auth",
+  );
+
+  const serializedModelRequest = JSON.stringify({
+    body: result.modelRequest.body,
+    headers: result.modelRequest.headers,
+  });
+  assert(
+    !serializedModelRequest.includes(oauthRefreshExpiredAccessToken),
+    "OAuth refresh model request leaked the expired access token marker",
+  );
+  assert(
+    !serializedModelRequest.includes(oauthRefreshStoredRefreshToken) &&
+      !serializedModelRequest.includes(oauthRefreshRotatedRefreshToken),
+    "OAuth refresh model request leaked a refresh token marker",
+  );
+
+  const persisted = result.authSet;
+  assert(
+    persisted?.path?.id === "noumena" && persisted.body?.type === "oauth",
+    "Expected refreshed OAuth credentials to be persisted through public auth.set under noumena",
+  );
+  const persistedBody = persisted.body;
+  assert(
+    persistedBody.access === oauthRefreshAccessToken &&
+      persistedBody.refresh === oauthRefreshRotatedRefreshToken,
+    "Expected public auth.set to persist the refreshed OAuth token fields",
+  );
+  assert(
+    persistedBody.enterpriseUrl === "https://enterprise-refresh.noumena.test",
+    "Expected public auth.set to persist refreshed enterpriseUrl",
+  );
+  assert(
+    Number.isFinite(persistedBody.expires) && persistedBody.expires > Date.now(),
+    "Expected public auth.set to persist a future OAuth expiration",
+  );
+  assert(
+    !Object.hasOwn(persistedBody, "accountId"),
+    "Expected refresh persistence to omit accountId until the public SDK type exposes it",
   );
 }
 
@@ -1149,22 +1276,48 @@ async function startMockOAuthIssuer() {
         url: req.url ?? "",
       });
 
-      if (params.get("code") !== oauthBrowserAuthorizationCode) {
-        res.writeHead(400, { "content-type": "application/json" });
-        res.end(JSON.stringify({ error: "invalid_grant" }));
+      if (params.get("grant_type") === "authorization_code") {
+        if (params.get("code") !== oauthBrowserAuthorizationCode) {
+          res.writeHead(400, { "content-type": "application/json" });
+          res.end(JSON.stringify({ error: "invalid_grant" }));
+          return;
+        }
+
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(
+          JSON.stringify({
+            access_token: oauthBrowserAccessToken,
+            refresh_token: oauthBrowserRefreshToken,
+            expires_in: 3600,
+            account_id: "mock-browser-account",
+            enterprise_url: "https://enterprise.noumena.test",
+          }),
+        );
         return;
       }
 
-      res.writeHead(200, { "content-type": "application/json" });
-      res.end(
-        JSON.stringify({
-          access_token: oauthBrowserAccessToken,
-          refresh_token: oauthBrowserRefreshToken,
-          expires_in: 3600,
-          account_id: "mock-browser-account",
-          enterprise_url: "https://enterprise.noumena.test",
-        }),
-      );
+      if (params.get("grant_type") === "refresh_token") {
+        if (params.get("refresh_token") !== oauthRefreshStoredRefreshToken) {
+          res.writeHead(400, { "content-type": "application/json" });
+          res.end(JSON.stringify({ error: "invalid_grant" }));
+          return;
+        }
+
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(
+          JSON.stringify({
+            access_token: oauthRefreshAccessToken,
+            refresh_token: oauthRefreshRotatedRefreshToken,
+            expires_in: 3600,
+            account_id: "mock-refresh-account",
+            enterprise_url: "https://enterprise-refresh.noumena.test",
+          }),
+        );
+        return;
+      }
+
+      res.writeHead(400, { "content-type": "application/json" });
+      res.end(JSON.stringify({ error: "invalid_grant" }));
       return;
     }
 
@@ -1340,6 +1493,7 @@ async function writeInstrumentedNoumenaPlugin(sessionRoot, name) {
   const root = path.join(sessionRoot, name);
   await mkdir(root, { recursive: true });
   const markerID = randomUUID();
+  const authSetMarkerPath = path.join(root, `noumena-auth-set-${markerID}.json`);
   const envFetchMarkerPath = path.join(root, `noumena-env-fetch-${markerID}.json`);
   const loaderMarkerPath = path.join(root, `noumena-loader-${markerID}.json`);
   const loaderFetchMarkerPath = path.join(
@@ -1355,8 +1509,24 @@ async function writeInstrumentedNoumenaPlugin(sessionRoot, name) {
       'import { writeFile } from "node:fs/promises";',
       `import NoumenaPlugin from ${JSON.stringify(compiledPluginURL)};`,
       "",
+      `const authSetMarkerPath = ${JSON.stringify(authSetMarkerPath)};`,
+      "",
       "export default async function InstrumentedNoumenaPlugin(input, options) {",
-      "  const hooks = await NoumenaPlugin(input, options);",
+      "  const authSet = input.client?.auth?.set;",
+      "  if (typeof authSet !== 'function') throw new Error('opencode auth.set client is missing');",
+      "  const hooks = await NoumenaPlugin({",
+      "    ...input,",
+      "    client: {",
+      "      ...input.client,",
+      "      auth: {",
+      "        ...input.client.auth,",
+      "        async set(...args) {",
+      "          await writeFile(authSetMarkerPath, JSON.stringify(args[0]) + '\\n');",
+      "          return authSet.apply(input.client.auth, args);",
+      "        },",
+      "      },",
+      "    },",
+      "  }, options);",
       "  if (!hooks.auth?.loader) throw new Error('Noumena auth loader is missing');",
       "  const loader = hooks.auth.loader;",
       "",
@@ -1399,7 +1569,13 @@ async function writeInstrumentedNoumenaPlugin(sessionRoot, name) {
     ].join("\n"),
   );
 
-  return { envFetchMarkerPath, loaderFetchMarkerPath, loaderMarkerPath, pluginPath };
+  return {
+    authSetMarkerPath,
+    envFetchMarkerPath,
+    loaderFetchMarkerPath,
+    loaderMarkerPath,
+    pluginPath,
+  };
 }
 
 async function opencodeStoredAuthModelHeaders(sessionRoot, name, configContent) {
@@ -1608,6 +1784,140 @@ async function opencodeEnvAuthModelHeaders(sessionRoot, name, configContent) {
           promptBody,
           promptStatus: promptResponse.status,
           serverOutput: getOutput(),
+        };
+      },
+    );
+  } finally {
+    await mockModel.close();
+  }
+}
+
+async function opencodeOAuthRefreshModelHeaders(
+  sessionRoot,
+  name,
+  configContent,
+  issuer,
+) {
+  const mockModel = await startMockModelServer();
+  const instrumentation = await writeInstrumentedNoumenaPlugin(sessionRoot, name);
+  const mockConfig = {
+    ...configContent,
+    plugin: [instrumentation.pluginPath],
+    provider: {
+      ...configContent.provider,
+      noumena: {
+        ...configContent.provider?.noumena,
+        options: {
+          ...configContent.provider?.noumena?.options,
+          baseURL: mockModel.baseURL,
+        },
+      },
+    },
+  };
+
+  try {
+    return await withOpencodeServer(
+      sessionRoot,
+      name,
+      mockConfig,
+      {
+        NOUMENA_ISSUER_BASE_URL: issuer.baseURL,
+        NOUMENA_OAUTH_CLIENT_ID: oauthBrowserClientID,
+      },
+      async ({ serverURL, getOutput }) => {
+        const setResponse = await fetch(`${serverURL}/auth/noumena`, {
+          method: "PUT",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            type: "oauth",
+            access: oauthRefreshExpiredAccessToken,
+            accountId: "stored-refresh-account",
+            refresh: oauthRefreshStoredRefreshToken,
+            expires: Date.now() - 60_000,
+          }),
+        });
+        const setBody = await setResponse.text();
+        if (setResponse.status !== 200 || setBody !== "true") {
+          return {
+            authSet: await readJsonFileIfPresent(instrumentation.authSetMarkerPath),
+            createStatus: undefined,
+            loaderMarker: await readJsonFileIfPresent(instrumentation.loaderMarkerPath),
+            modelRequest: { body: "", headers: {}, method: "", url: "" },
+            promptStatus: undefined,
+            serverOutput: getOutput(),
+            setBody,
+            setStatus: setResponse.status,
+            tokenRequests: issuer.tokenRequests,
+          };
+        }
+
+        const createResponse = await fetch(`${serverURL}/session`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({}),
+        });
+        const createBody = await createResponse.text();
+        const session = createBody ? JSON.parse(createBody) : undefined;
+        if (createResponse.status !== 200 || !session?.id) {
+          return {
+            authSet: await readJsonFileIfPresent(instrumentation.authSetMarkerPath),
+            createBody,
+            createStatus: createResponse.status,
+            loaderMarker: await readJsonFileIfPresent(instrumentation.loaderMarkerPath),
+            modelRequest: { body: "", headers: {}, method: "", url: "" },
+            promptStatus: undefined,
+            serverOutput: getOutput(),
+            setBody,
+            setStatus: setResponse.status,
+            tokenRequests: issuer.tokenRequests,
+          };
+        }
+
+        const promptResponse = await fetch(`${serverURL}/session/${session.id}/prompt_async`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            model: {
+              modelID: "kimi-2.7-coder",
+              providerID: "noumena",
+            },
+            parts: [{ type: "text", text: "Noumena OAuth refresh smoke test." }],
+          }),
+        });
+        const promptBody = await promptResponse.text();
+        if (promptResponse.status !== 204) {
+          return {
+            authSet: await readJsonFileIfPresent(instrumentation.authSetMarkerPath),
+            createBody,
+            createStatus: createResponse.status,
+            loaderMarker: await readJsonFileIfPresent(instrumentation.loaderMarkerPath),
+            modelRequest: { body: "", headers: {}, method: "", url: "" },
+            promptBody,
+            promptStatus: promptResponse.status,
+            serverOutput: getOutput(),
+            setBody,
+            setStatus: setResponse.status,
+            tokenRequests: issuer.tokenRequests,
+          };
+        }
+
+        const modelRequest = await mockModel.waitForRequest();
+
+        return {
+          authSet: await readJsonFileIfPresent(instrumentation.authSetMarkerPath),
+          createBody,
+          createStatus: createResponse.status,
+          loaderFetchInvoked: await readBooleanMarker(
+            instrumentation.loaderFetchMarkerPath,
+          ),
+          loaderMarker: await readJsonFileIfPresent(instrumentation.loaderMarkerPath),
+          modelRequest,
+          promptBody,
+          promptStatus: promptResponse.status,
+          serverOutput: getOutput(),
+          setBody,
+          setStatus: setResponse.status,
+          tokenRequests: issuer.tokenRequests,
         };
       },
     );
@@ -1945,6 +2255,20 @@ async function main() {
     await oauthBrowserIssuer.close();
   }
 
+  const oauthRefreshIssuer = await startMockOAuthIssuer();
+  try {
+    assertNoumenaOAuthRefreshModelHeaders(
+      await opencodeOAuthRefreshModelHeaders(
+        sessionRoot,
+        "local-plugin-oauth-refresh-model-headers",
+        smokeConfig,
+        oauthRefreshIssuer,
+      ),
+    );
+  } finally {
+    await oauthRefreshIssuer.close();
+  }
+
   const oauthAuto = await writeInstrumentedNoumenaOAuthPlugin(
     sessionRoot,
     "local-plugin-oauth-auto-login",
@@ -2054,6 +2378,9 @@ async function main() {
   );
   console.log(
     "Verified external-plugin Noumena OAuth methods appear in auth login, the real browser method completes against a local mock issuer/token endpoint, mock auto callbacks are invoked and persisted, failed auto callbacks resolve without hanging, and code callbacks persist OAuth credentials through public opencode routes.",
+  );
+  console.log(
+    "Verified expired stored OAuth credentials refresh through a local mock token endpoint, submit refreshed public OAuth fields through public auth.set, and send refreshed bearer auth to local mock model traffic.",
   );
   console.log(`Smoke artifacts: ${sessionRoot}`);
 }

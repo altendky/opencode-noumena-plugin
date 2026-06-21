@@ -30,6 +30,7 @@ Current local and mock-only coverage verifies:
 - Stored API-key login and model-request headers.
 - Env-only `NOUMENA_API_KEY` model-request headers.
 - Browser OAuth against a local mock authorize/token endpoint.
+- Expired stored OAuth token refresh against a local mock token endpoint.
 - Public external-plugin OAuth method discovery and callback persistence.
 - Public tarball plugin loading with compatible and incompatible
   `engines.opencode` fixture ranges.
@@ -53,8 +54,6 @@ Open before first publish:
 - Verify the real Noumena redirect allowlist for explicit loopback IP callbacks.
 - Decide whether hosted relay/manual OAuth or paste-code login can use public
   plugin APIs.
-- Add mock-only smoke coverage for OAuth token refresh, or explicitly defer it in
-  the first release notes with unit-test evidence.
 - Add and review a tag-triggered publish workflow from the release documentation
   before pushing the first `v*` tag.
 - Get explicit publish approval, cut a version, tag, and publish.
@@ -205,7 +204,8 @@ Current limitations:
   URIs has not been verified.
 - Actual browser opening is delegated to opencode's public OAuth flow and is not
   directly asserted by the smoke suite.
-- OAuth token refresh has unit coverage but not smoke coverage.
+- OAuth token refresh has local mock-only smoke coverage but has not been verified
+  against real Noumena token endpoints.
 - Cross-process OAuth refresh races are documented but not locked.
 - Current opencode development builds with built-in Noumena header handling may
   apply a core fetch override after external plugin auth loaders. In that case,

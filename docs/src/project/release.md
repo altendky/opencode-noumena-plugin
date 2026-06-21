@@ -60,8 +60,8 @@ First publish approval should wait for:
   the release-prep PR.
 - Hosted relay/manual OAuth and paste-code login are implemented, or they are
   explicitly out of scope for the first release notes.
-- OAuth token-refresh smoke coverage is added, or it is explicitly deferred in
-  the first release notes with the existing unit-test evidence called out.
+- OAuth token-refresh smoke coverage stays green in the local/mock-only smoke
+  suite and its evidence is included in the release-prep PR.
 - Real Noumena redirect allowlist behavior for explicit loopback IP callback URIs
   is verified, or browser OAuth is documented as mock-verified only.
 - `package.json` version, package contents, README compatibility notes, and
@@ -120,7 +120,7 @@ Expected evidence:
   open-ended range or tested-version set, and whether `engines.opencode` remains
   absent or is intentionally added.
 - OAuth release decision summary: hosted relay/manual login, paste-code login,
-  token-refresh smoke status, and real Noumena redirect allowlist status.
+  token-refresh smoke evidence, and real Noumena redirect allowlist status.
 - Release-notes draft covering supported auth modes, known limitations, unknown
   pricing, and any first-release deferrals.
 
@@ -211,24 +211,24 @@ Add `engines.opencode` only after the chosen range passes the tarball
 install/import and plugin-loading smoke checks, and only after deciding whether
 the field is advisory or enforced for that range.
 
-## OAuth Token-Refresh Smoke Plan
+## OAuth Token-Refresh Smoke Coverage
 
-Keep refresh smoke local-only and mock-only:
+Refresh smoke is implemented in the local/mock-only smoke suite. It:
 
-1. Start opencode through the public CLI and public server routes, as the current
-   smoke suite does.
-2. Store expired Noumena OAuth credentials through public auth storage using
+1. Starts opencode through the public CLI and public server routes, as the smoke
+   suite already does.
+2. Stores expired Noumena OAuth credentials through public auth storage using
    marker access and refresh tokens.
-3. Point `NOUMENA_ISSUER_BASE_URL` at a local mock token endpoint and point model
-   traffic at a local mock model endpoint.
-4. Trigger a Noumena model request and verify the token endpoint receives a
+3. Points `NOUMENA_ISSUER_BASE_URL` at a local mock token endpoint and points
+   model traffic at a local mock model endpoint.
+4. Triggers a Noumena model request and verifies the token endpoint receives a
    refresh-token grant with Noumena's OAuth beta header.
-5. Verify the model request uses the refreshed access token and does not leak the
-   old token or refresh token in output.
-6. Verify persisted auth updates only the public SDK OAuth fields until the
-   `accountId` persistence path is confirmed through public plugin APIs.
+5. Verifies the model request uses the refreshed access token and does not leak
+   the old token or refresh tokens to model traffic.
+6. Verifies the public SDK auth client receives only public OAuth fields until
+   the `accountId` persistence path is confirmed through public plugin APIs.
 
-This plan should not open a browser, contact Noumena, print marker secrets, or
+This smoke does not open a browser, contact Noumena, print marker secrets, or
 depend on private opencode internals.
 
 ## Documentation Release Notes

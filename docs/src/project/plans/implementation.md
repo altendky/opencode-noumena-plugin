@@ -146,9 +146,15 @@ plugin-owned loopback callback server, proving token-exchange request shape and
 credential persistence without Noumena traffic.
 Actual browser opening is delegated to opencode's public OAuth flow and is not
 directly asserted by the smoke. Hosted relay/manual login, paste-code login,
-token refresh, and real Noumena redirect allowlist verification are not wired
-yet. The public plugin OAuth callback contract does not expose a cancellation
-signal;
+and real Noumena redirect allowlist verification are not wired yet. Token-refresh
+smoke coverage is local-only and mock-only: it stores expired OAuth credentials
+through public opencode auth storage, points `NOUMENA_ISSUER_BASE_URL` at a local
+token endpoint, triggers a Noumena model request through public opencode server
+routes, verifies a refresh-token grant with the Noumena beta header, verifies the
+mock model request uses the refreshed bearer token without refresh-token leakage,
+and verifies refreshed public OAuth fields are submitted through the public SDK
+auth client. The public plugin OAuth callback contract does not expose a
+cancellation signal;
 plugin-owned timeout or cancellation handling must resolve the callback as failed
 rather than expecting opencode to interrupt it.
 
@@ -237,7 +243,10 @@ smoke covers mock external-plugin OAuth method discovery, callback invocation,
 failed-callback completion, code callbacks through public opencode routes, and
 credential persistence. A local mock OAuth issuer/token fixture now drives the
 real browser OAuth method through the public CLI and verifies the authorize and
-token-exchange request shapes without real Noumena traffic.
+token-exchange request shapes without real Noumena traffic. The same local/mock
+fixture now verifies expired stored OAuth refresh, refreshed bearer model
+headers, and refreshed public OAuth persistence through the public SDK auth
+client without real Noumena traffic.
 
 ## Phase 8: Publish Readiness
 
@@ -273,13 +282,12 @@ those released CLIs. A separate local public engine-field probe on 2026-06-21
 showed the workspace development opencode CLI loading a tarball plugin even when
 it declared the impossible engine range. Release documentation now records
 pre-publish gates, a candidate compatibility support-policy draft, CI evidence
-expectations, non-publishing CI status, and a mock-only token-refresh smoke plan.
-Release documentation now also includes a first release-prep evidence packet
-checklist and a tag-triggered publish workflow draft without enabling publishing.
-The eventual npm tarball file list now includes `CHANGELOG.md`. Do not publish
-until defaults are
+expectations, non-publishing CI status, and mock-only token-refresh smoke
+coverage. Release documentation now also includes a first release-prep evidence
+packet checklist and a tag-triggered publish workflow draft without enabling
+publishing. The eventual npm tarball file list now includes `CHANGELOG.md`. Do
+not publish until defaults are
 reconfirmed against actual `ncode`, compatibility range and `engines.opencode`
 policy are decided, hosted relay/manual or paste-code OAuth feasibility is
-resolved, token-refresh smoke coverage is added or consciously deferred, real
-Noumena redirect allowlist behavior is verified, and explicit publish approval is
-given.
+resolved, real Noumena redirect allowlist behavior is verified, and explicit
+publish approval is given.
