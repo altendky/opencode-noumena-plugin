@@ -145,6 +145,7 @@ async function runSmoke(root, version) {
     .filter(Boolean)
     .join(path.delimiter);
   const env = sanitizedEnv({
+    OPENCODE_NOUMENA_ENGINE_ROOT: path.join(root, "engine", installed.name),
     OPENCODE_NOUMENA_SMOKE_ROOT: path.join(root, "smoke", installed.name),
     PATH: pathValue,
     npm_config_cache: path.join(root, "npm-cache"),
@@ -167,6 +168,20 @@ async function runSmoke(root, version) {
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(
       `Compatibility smoke failed for opencode-ai@${version}: ${message}`,
+    );
+  }
+  try {
+    const engineResult = run("npm", ["run", "test:engines"], {
+      cwd: repoRoot,
+      env,
+      timeout: 120_000,
+    });
+    if (engineResult.stdout) process.stdout.write(engineResult.stdout);
+    if (engineResult.stderr) process.stderr.write(engineResult.stderr);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `Engine-field smoke failed for opencode-ai@${version}: ${message}`,
     );
   }
 }

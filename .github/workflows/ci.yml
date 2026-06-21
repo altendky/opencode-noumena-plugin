@@ -23,11 +23,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        opencode_cli_version: ${{ fromJSON(github.event.inputs.opencode_cli_versions || '["1.17.8"]') }}
+        opencode_cli_version: ${{ fromJSON(github.event.inputs.opencode_cli_versions || '["1.15.13","1.16.2","1.17.8","1.17.9"]') }}
     env:
       CI: "1"
       NO_COLOR: "1"
       OPENCODE_CLI_VERSION: ${{ matrix.opencode_cli_version }}
+      OPENCODE_NOUMENA_ENGINE_ROOT: /tmp/opencode-noumena-engine
       OPENCODE_NOUMENA_SMOKE_ROOT: /tmp/opencode-noumena-smoke
       npm_config_cache: /tmp/opencode-noumena-npm-cache
 
@@ -64,6 +65,9 @@ jobs:
 
       - name: Mock smoke test with tarball install/import
         run: npm run test:smoke
+
+      - name: Engine-field public loading smoke
+        run: npm run test:engines
 
       - name: Dry-run pack
         run: npm run pack:dry-run

@@ -94,15 +94,20 @@ Reasoning:
 
 - External plugin loading, auth methods, provider injection, and fetch override
   ordering are all opencode-version-sensitive.
-- The current CI smoke against `opencode-ai@1.17.8` is useful release-readiness
-  evidence, but it does not prove a minimum supported range.
+- The configured CI matrix is useful release-readiness evidence when it passes,
+  but it does not by itself choose a minimum supported range.
 - Local mock-only compatibility smoke passed on 2026-06-21 against pinned
   released packages `opencode-ai@1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9`, but
   that evidence still needs to be turned into an intentional support policy.
 - A local compatibility runner and manual CI matrix can test additional released
   versions without sending Noumena traffic.
+- Public tarball plugin fixture probes on 2026-06-21 showed version-dependent
+  `engines.opencode` behavior: the workspace development opencode CLI ignored an
+  impossible range, while `opencode-ai@1.17.8` did not load that incompatible
+  fixture.
 
 Tradeoff:
 
 - The package stays conservative and omits `engines.opencode` until a pinned
-  version matrix is chosen and passes.
+  version matrix is chosen and the field's purpose is intentional for that
+  supported range.

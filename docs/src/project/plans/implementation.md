@@ -245,7 +245,8 @@ Before first npm publish, after explicit approval to publish:
 
 - Confirm the implemented defaults still match actual `ncode` behavior.
 - Determine the minimum supported opencode version.
-- Add `engines.opencode` after compatibility smoke tests prove the range.
+- Decide whether to add `engines.opencode` after compatibility smoke tests prove
+  the range and opencode engine-field behavior is understood.
 - Add CI tarball install test.
 - Verify opencode can import the installed compiled plugin entry.
 - Update README from planned wording to actual usage.
@@ -259,16 +260,20 @@ unknowns, limitations, and pre-publish blockers. The Phase 8 CI tarball
 install/import criterion is now prepared through a GitHub Actions workflow for
 pull requests, `main` branch pushes, and manual dispatch. It runs build,
 typecheck, unit tests, the existing local/mock-only smoke suite, dry-run
-packaging, and the smoke suite's generated-tarball install/import checks. The CI
-smoke job installs `opencode-ai@1.17.8`, which is one tested released CLI version
-but does not yet establish the minimum supported opencode range. A local
-mock-only compatibility smoke runner and manual CI dispatch version matrix now
-make additional released CLI probes repeatable without declaring support
-prematurely. Local compatibility smoke passed on 2026-06-21 against pinned
-released CLI packages `opencode-ai@1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9`,
-with one all-version batch timeout on `1.17.9` that passed on isolated rerun.
-Do not publish until defaults are reconfirmed against actual `ncode`,
-compatibility range and `engines.opencode` are decided,
+packaging, the smoke suite's generated-tarball install/import checks, and a
+public `engines.opencode` fixture probe. PR, push, and manual CI runs default to
+the current proposed pinned pre-publish matrix: `opencode-ai@1.15.13`, `1.16.2`,
+`1.17.8`, and `1.17.9`. A local mock-only compatibility smoke runner makes
+additional released CLI probes repeatable without declaring support prematurely.
+Local compatibility smoke passed on 2026-06-21 against pinned released CLI
+packages `opencode-ai@1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9`, with one
+all-version batch timeout on `1.17.9` that passed on isolated rerun. A local
+public engine-field probe on 2026-06-21 showed the workspace development
+opencode CLI loading a tarball plugin even when it declared
+`engines.opencode: ">=999.0.0"`, while a follow-up probe under
+`opencode-ai@1.17.8` loaded the compatible fixture but did not load the
+incompatible fixture. Do not publish until defaults are reconfirmed against
+actual `ncode`, compatibility range and `engines.opencode` policy are decided,
 hosted relay/manual or paste-code OAuth feasibility is resolved, token-refresh
 smoke coverage is added or consciously deferred, real Noumena redirect allowlist
 behavior is verified, and explicit publish approval is given.

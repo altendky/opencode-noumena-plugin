@@ -29,8 +29,8 @@ Use package metadata aligned with existing author repos:
 - Peer dependency: `@opencode-ai/plugin`
 
 Target current/latest opencode during implementation.
-Add `engines.opencode` after the minimum supported opencode version is tested
-before publishing.
+Decide whether to add `engines.opencode` after the minimum supported opencode
+version is tested before publishing.
 
 ## opencode Plugin Requirements
 

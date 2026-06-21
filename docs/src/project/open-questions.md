@@ -15,8 +15,9 @@
   new provider before provider loading?
 - What minimum opencode version supports the required plugin hooks and compiled
   package entry shape?
-- Should the package declare an `engines.opencode` range once the minimum working
-  opencode version is known?
+- Should the package declare an advisory `engines.opencode` range once the
+  minimum working opencode version is known, or omit it until opencode enforces
+  or warns on that field for plugin packages?
 - Is there a public way to register core `Integration` v2 methods from an
   external plugin?
 - Will native runtime support remain core-only, or should opencode expose a

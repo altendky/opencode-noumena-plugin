@@ -36,6 +36,8 @@ once releases begin.
   probing additional `opencode-ai` CLI versions before declaring support.
 - Local mock-only compatibility evidence for pinned `opencode-ai` releases
   `1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9`.
+- Public local `engines.opencode` fixture probe for opencode tarball plugin
+  loading behavior.
 
 ### Changed
 
@@ -43,3 +45,6 @@ once releases begin.
   auth modes, smoke coverage, and known release-readiness gaps.
 - Made compatibility smoke failures identify the tested `opencode-ai` version and
   made the per-version smoke timeout configurable.
+- Made compatibility smoke include the public `engines.opencode` fixture probe.
+- Updated CI defaults so PR, push, and manual runs use the proposed pinned
+  pre-publish `opencode-ai` matrix.
