@@ -49,6 +49,8 @@ once releases begin.
 - OAuth release-scope decision checklist for hosted relay/manual login,
   paste-code login, real redirect allowlist verification, and actual browser
   opening evidence.
+- Named local compatibility script for the proposed pinned pre-publish
+  `opencode-ai` matrix.
 
 ### Changed
 

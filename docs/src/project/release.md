@@ -95,7 +95,8 @@ runs default to the current proposed pinned pre-publish matrix: `1.15.13`,
 intended package file set: `dist/`, README, changelog, licenses, and
 `package.json`, with no extra top-level files. Manual workflow dispatch accepts
 an `opencode_cli_versions` JSON array for exploratory compatibility smoke runs
-against additional released CLI versions.
+against additional released CLI versions. Local release-prep evidence can run
+the same proposed pinned matrix with `npm run test:compat:pinned`.
 
 For the first release-prep PR, include the CI run URL for the default matrix and
 summarize any local compatibility commands that were run. A local-only pass is
@@ -216,14 +217,16 @@ against pinned released `opencode-ai` versions that bracket the candidate
 minimum and current release. Local probes can use:
 
 ```sh
-mise exec -- npm run test:compat -- 1.15.13 1.16.2 1.17.8 1.17.9
+mise exec -- npm run test:compat:pinned
 mise exec -- npm run test:engines
 ```
 
-`OPENCODE_COMPAT_VERSIONS` or additional command arguments can run the same
-smoke suite against multiple version specs. Mutable dist-tags such as `latest`
-may be useful for drift detection, but do not use them as support evidence.
-Slow compatibility runs can raise the per-version smoke timeout with
+The `test:compat:pinned` script currently runs `opencode-ai@1.15.13`, `1.16.2`,
+`1.17.8`, and `1.17.9`, matching the default CI matrix. `test:compat` with
+additional command arguments or `OPENCODE_COMPAT_VERSIONS` can run the same smoke
+suite against other version specs. Mutable dist-tags such as `latest` may be
+useful for drift detection, but do not use them as support evidence. Slow
+compatibility runs can raise the per-version smoke timeout with
 `OPENCODE_NOUMENA_COMPAT_SMOKE_TIMEOUT_MS`. The compatibility smoke runner also
 runs the public `engines.opencode` fixture probe under each installed CLI. It
 builds the plugin once per invocation, then removes successful per-version CLI,

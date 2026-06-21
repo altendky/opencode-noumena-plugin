@@ -275,6 +275,8 @@ probe. PR, push, and manual CI runs default to
 the current proposed pinned pre-publish matrix: `opencode-ai@1.15.13`, `1.16.2`,
 `1.17.8`, and `1.17.9`. A local mock-only compatibility smoke runner makes
 additional released CLI probes repeatable without declaring support prematurely.
+A named `test:compat:pinned` script now runs the same proposed pinned matrix for
+local release-prep evidence.
 Local compatibility smoke passed on 2026-06-21 as one full pinned batch against
 released CLI packages `opencode-ai@1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9`.
 The integrated public engine-field probe loaded the compatible fixture and did

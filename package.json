@@ -45,6 +45,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:compat": "node scripts/compat-smoke.mjs",
+    "test:compat:pinned": "node scripts/compat-smoke.mjs 1.15.13 1.16.2 1.17.8 1.17.9",
     "test:engines": "node scripts/engine-field-smoke.mjs",
     "test:smoke": "npm run build && node scripts/smoke-test.mjs",
     "pack:dry-run": "node scripts/pack-contents-smoke.mjs"

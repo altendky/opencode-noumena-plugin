@@ -39,7 +39,8 @@ Repository CI is configured to run build, typecheck, unit tests, mock smoke test
 dry-run packaging with package-contents assertions, and tarball install/import
 coverage on pull requests and `main` branch pushes. PR, push, and manual CI runs
 default to the current proposed pinned pre-publish `opencode-ai` matrix. The
-manual CI dispatch accepts
+local `test:compat:pinned` script runs the same proposed pinned matrix for
+release-prep evidence. The manual CI dispatch accepts
 an `opencode_cli_versions` JSON array for exploratory compatibility smoke runs
 against additional released CLI versions.
 
@@ -165,11 +166,13 @@ Compatibility probes are mock-only and can be run locally against explicit
 released CLI versions:
 
 ```sh
-mise exec -- npm run test:compat -- 1.15.13 1.16.2 1.17.8 1.17.9
+mise exec -- npm run test:compat:pinned
 mise exec -- npm run test:engines
 ```
 
-To test more than one candidate version, pass multiple version specs or set
+The `test:compat:pinned` script currently runs `opencode-ai@1.15.13`, `1.16.2`,
+`1.17.8`, and `1.17.9`, matching the default CI matrix. To test other candidate
+versions, run `test:compat` with explicit version specs or set
 `OPENCODE_COMPAT_VERSIONS`. Mutable dist-tags such as `latest` are useful for
 exploratory drift checks, but support decisions should be based on pinned
 released versions. Slow compatibility runs can raise the per-version smoke
@@ -226,7 +229,7 @@ mise exec -- npm run build
 mise exec -- npm run typecheck
 mise exec -- npm test
 mise exec -- npm run test:smoke
-mise exec -- npm run test:compat -- 1.17.8
+mise exec -- npm run test:compat:pinned
 mise exec -- npm run test:engines
 mise exec -- npm run pack:dry-run
 ```
