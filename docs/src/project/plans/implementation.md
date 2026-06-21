@@ -286,9 +286,11 @@ pre-publish gates, a candidate compatibility support-policy draft, CI evidence
 expectations, non-publishing CI status, and mock-only token-refresh smoke
 coverage. Release documentation now also includes a first release-prep evidence
 packet checklist and a tag-triggered publish workflow draft without enabling
-publishing. The eventual npm tarball file list now includes `CHANGELOG.md`, and
-`pack:dry-run` verifies the intended package file set before publish. Do not
-publish until defaults are
+publishing. It also includes an OAuth release-scope decision checklist for hosted
+relay/manual login, paste-code login, real Noumena redirect allowlist
+verification, and actual browser-opening evidence. The eventual npm tarball file
+list now includes `CHANGELOG.md`, and `pack:dry-run` verifies the intended
+package file set before publish. Do not publish until defaults are
 reconfirmed against actual `ncode`, compatibility range and `engines.opencode`
 policy are decided, hosted relay/manual or paste-code OAuth feasibility is
 resolved, real Noumena redirect allowlist behavior is verified, and explicit

@@ -54,8 +54,8 @@ Open before first publish:
 - Keep CI green for build, tests, pack dry-run/package-contents checks, and
   tarball install/import smoke.
 - Verify the real Noumena redirect allowlist for explicit loopback IP callbacks.
-- Decide whether hosted relay/manual OAuth or paste-code login can use public
-  plugin APIs.
+- Use the release documentation's OAuth decision checklist to decide whether
+  hosted relay/manual OAuth or paste-code login can use public plugin APIs.
 - Add and review a tag-triggered publish workflow from the release documentation
   before pushing the first `v*` tag.
 - Get explicit publish approval, cut a version, tag, and publish.
@@ -183,8 +183,8 @@ field should be added only after deciding whether it is advisory or enforced for
 the supported opencode range.
 The release documentation includes the current support-policy draft and the CI
 evidence checklist for turning smoke results into a support statement. It also
-includes a draft tag-triggered publish workflow shape; no publishing workflow is
-enabled yet.
+includes the OAuth release-scope decision checklist and a draft tag-triggered
+publish workflow shape; no publishing workflow is enabled yet.
 
 ## Scope
 

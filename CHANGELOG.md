@@ -46,6 +46,9 @@ once releases begin.
 - First-release evidence-packet checklist and tag-triggered publish workflow
   draft, without enabling publishing.
 - Dry-run package-contents smoke for the intended npm file set.
+- OAuth release-scope decision checklist for hosted relay/manual login,
+  paste-code login, real redirect allowlist verification, and actual browser
+  opening evidence.
 
 ### Changed
 

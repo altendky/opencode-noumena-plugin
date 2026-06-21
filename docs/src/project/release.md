@@ -130,6 +130,55 @@ Expected evidence:
 Evidence must not include tokens, API keys, refresh tokens, authorization codes,
 or real Noumena request details.
 
+## OAuth Release-Scope Decision Prep
+
+Before the first release-prep PR, make an explicit release-scope decision for
+each unfinished OAuth surface. The decision can be either "implemented before
+publish" or "deferred and documented in first-release notes". Do not treat a
+green mock smoke run as evidence for a real Noumena contract.
+
+Hosted relay/manual login and paste-code login feasibility can be prepared
+without Noumena traffic by inspecting only public surfaces:
+
+- The public `@opencode-ai/plugin` OAuth method contracts available to external
+  plugins.
+- User-visible `ncode` behavior or public Noumena documentation, not private
+  opencode internals.
+- Whether the flow can be tested with local mock endpoints and temporary opencode
+  auth storage.
+- Whether implementation would require core `Integration` v2 registration,
+  private relay endpoints, or any native-runtime allowlist change.
+
+Record the outcome in the release-prep PR as a short decision summary. Include
+the inspected public surfaces, the chosen first-release scope, the planned
+release-note wording, and whether any follow-up implementation can remain
+local-only and mock-only. If feasibility depends on private APIs or unverified
+Noumena endpoints, defer that flow instead of implementing it in the external
+plugin.
+
+Real Noumena redirect allowlist verification is separate from mock OAuth smoke
+coverage. It may contact Noumena, so it must not run in CI and must not happen
+without explicit approval for a real-service check. When approved, verify only
+the minimum behavior needed for release notes:
+
+- Use an approved disposable account or approved test client.
+- Test explicit loopback IP callback URIs of the form
+  `http://127.0.0.1:<port>/callback` and, where IPv6 is available,
+  `http://[::1]:<port>/callback`.
+- Record only pass/fail status, timestamp, client ID class, and the redirect URI
+  forms tested.
+- Do not record tokens, authorization codes, refresh tokens, API keys, raw
+  request headers, or full real-service logs.
+
+If this verification is not complete before publish approval, first-release
+notes must describe browser OAuth as local/mock-verified only and identify real
+Noumena redirect allowlist behavior as unverified.
+
+Actual browser opening behavior is delegated to opencode's public OAuth flow.
+Before publish, either document that delegation as a known limitation or add a
+local/mock-only assertion if opencode exposes a public, non-invasive way to test
+the opener behavior.
+
 ## Tag-Triggered Publish Workflow Draft
 
 Do not add or enable a publishing workflow until explicit publish approval. The
