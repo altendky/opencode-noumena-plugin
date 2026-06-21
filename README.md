@@ -55,6 +55,8 @@ Open before first publish:
   plugin APIs.
 - Add mock-only smoke coverage for OAuth token refresh, or explicitly defer it in
   the first release notes with unit-test evidence.
+- Add and review a tag-triggered publish workflow from the release documentation
+  before pushing the first `v*` tag.
 - Get explicit publish approval, cut a version, tag, and publish.
 
 ## Usage
@@ -179,7 +181,9 @@ range, the package should document that range here, and any `engines.opencode`
 field should be added only after deciding whether it is advisory or enforced for
 the supported opencode range.
 The release documentation includes the current support-policy draft and the CI
-evidence checklist for turning smoke results into a support statement.
+evidence checklist for turning smoke results into a support statement. It also
+includes a draft tag-triggered publish workflow shape; no publishing workflow is
+enabled yet.
 
 ## Scope
 

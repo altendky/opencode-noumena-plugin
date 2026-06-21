@@ -274,6 +274,8 @@ showed the workspace development opencode CLI loading a tarball plugin even when
 it declared the impossible engine range. Release documentation now records
 pre-publish gates, a candidate compatibility support-policy draft, CI evidence
 expectations, non-publishing CI status, and a mock-only token-refresh smoke plan.
+Release documentation now also includes a first release-prep evidence packet
+checklist and a tag-triggered publish workflow draft without enabling publishing.
 The eventual npm tarball file list now includes `CHANGELOG.md`. Do not publish
 until defaults are
 reconfirmed against actual `ncode`, compatibility range and `engines.opencode`

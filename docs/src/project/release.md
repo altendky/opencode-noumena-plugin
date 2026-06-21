@@ -100,6 +100,61 @@ useful evidence, but it should not replace CI evidence for declaring support.
 
 Publishing should happen only on `v*` tag pushes.
 
+## Release-Prep Evidence Packet
+
+The first release-prep PR should include a concise evidence packet in the PR body
+or a linked PR comment. Include summaries and links, not raw logs.
+
+Expected evidence:
+
+- CI run URL for the default pinned compatibility matrix on the release-prep PR.
+- Exact pinned `opencode-ai` versions used for any additional manual-dispatch CI
+  run, if it differs from the default matrix.
+- Local command summaries for build, typecheck, unit tests, mock smoke tests,
+  compatibility smoke, engine-field smoke, and dry-run packaging.
+- `npm pack --dry-run` package-file summary, including confirmation that
+  `dist/`, README, changelog, and license files are present.
+- Tarball install/import smoke result proving opencode can load the compiled
+  package entry from an installed tarball.
+- Compatibility decision summary: minimum opencode version, whether support is an
+  open-ended range or tested-version set, and whether `engines.opencode` remains
+  absent or is intentionally added.
+- OAuth release decision summary: hosted relay/manual login, paste-code login,
+  token-refresh smoke status, and real Noumena redirect allowlist status.
+- Release-notes draft covering supported auth modes, known limitations, unknown
+  pricing, and any first-release deferrals.
+
+Evidence must not include tokens, API keys, refresh tokens, authorization codes,
+or real Noumena request details.
+
+## Tag-Triggered Publish Workflow Draft
+
+Do not add or enable a publishing workflow until explicit publish approval. The
+draft first-publish workflow should be reviewed in a PR before any `v*` tag is
+pushed.
+
+Expected workflow shape:
+
+- Trigger only on `push` tags matching `v*`; keep pull requests, branch pushes,
+  and manual dispatch non-publishing.
+- Use least-privilege permissions: `contents: read` and `id-token: write` for npm
+  trusted publishing. Do not add broader GitHub permissions unless a specific
+  release step requires them.
+- Use a protected GitHub Environment for publish approval if trusted publishing is
+  configured with an environment.
+- Check that the tag version exactly matches `package.json` before publishing.
+- Install with `npm ci`, build, typecheck, run unit tests, run local/mock-only
+  smoke tests, run engine-field smoke, and run dry-run packaging before the real
+  publish step.
+- Reuse the same Node major version and pinned opencode compatibility matrix that
+  release docs declare for the package being published.
+- Prefer `npm publish --provenance`; add an `NPM_TOKEN` fallback only if trusted
+  publishing is unavailable, and never print token-bearing environment values.
+- Keep the package unpublished if any release-readiness gate is unresolved, even
+  when CI is green.
+
+This repository intentionally has no tag-triggered publishing workflow yet.
+
 ## opencode Compatibility Strategy
 
 Do not declare a supported opencode range from a single passing CLI version.

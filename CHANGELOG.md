@@ -41,6 +41,8 @@ once releases begin.
 - Release-readiness documentation for pre-publish gates, candidate compatibility
   support policy, CI evidence expectations, and a local-only token-refresh smoke
   plan.
+- First-release evidence-packet checklist and tag-triggered publish workflow
+  draft, without enabling publishing.
 
 ### Changed
 
