@@ -76,6 +76,39 @@ async function withTimeout(promise, timeout, message) {
   }
 }
 
+function hasProcessExited(proc) {
+  return proc.exitCode !== null || proc.signalCode !== null;
+}
+
+async function signalProcessAndWait(proc, signal, timeout, command) {
+  if (hasProcessExited(proc)) return;
+
+  await withTimeout(
+    new Promise((resolve) => {
+      const done = () => {
+        proc.off("error", done);
+        proc.off("exit", done);
+        resolve();
+      };
+
+      proc.once("error", done);
+      proc.once("exit", done);
+      proc.kill(signal);
+      if (hasProcessExited(proc)) done();
+    }),
+    timeout,
+    `Timed out waiting for ${command} to exit after ${signal}`,
+  );
+}
+
+async function stopProcess(proc, command) {
+  try {
+    await signalProcessAndWait(proc, "SIGTERM", 5_000, command);
+  } catch {
+    await signalProcessAndWait(proc, "SIGKILL", 5_000, command);
+  }
+}
+
 async function makeSessionRoot() {
   if (process.env.OPENCODE_NOUMENA_SMOKE_ROOT) {
     const root = path.resolve(process.env.OPENCODE_NOUMENA_SMOKE_ROOT);
@@ -865,7 +898,7 @@ async function opencodeAuthLoginRealOAuthBrowser(
       "Timed out waiting for opencode browser OAuth smoke login",
     );
   } catch (error) {
-    proc.kill("SIGTERM");
+    await stopProcess(proc, command).catch(() => undefined);
     commandResult = { command, error, signal: undefined, status: undefined };
   }
 
@@ -1025,7 +1058,7 @@ async function withOpencodeServer(
   try {
     return await callback({ serverURL, getOutput: () => output });
   } finally {
-    proc.kill("SIGTERM");
+    await stopProcess(proc, command);
   }
 }
 

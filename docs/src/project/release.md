@@ -83,21 +83,24 @@ smoke suite against multiple version specs. Mutable dist-tags such as `latest`
 may be useful for drift detection, but do not use them as support evidence.
 Slow compatibility runs can raise the per-version smoke timeout with
 `OPENCODE_NOUMENA_COMPAT_SMOKE_TIMEOUT_MS`. The compatibility smoke runner also
-runs the public `engines.opencode` fixture probe under each installed CLI.
+runs the public `engines.opencode` fixture probe under each installed CLI. It
+builds the plugin once per invocation, then removes successful per-version CLI,
+home, smoke, and engine artifacts while preserving failed-version artifacts for
+debugging.
 
 Current local evidence from 2026-06-21: the mock-only compatibility runner passed
-against `opencode-ai@1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9` without Noumena
-traffic. One all-version batch run hit the previous 240s per-version timeout on
-`1.17.9`; an isolated rerun of `1.17.9` passed with the warmed cache. Treat this
-as useful evidence, not a support declaration, until the matrix passes in CI and
-an intentional support policy is chosen.
+as one full pinned batch against `opencode-ai@1.15.13`, `1.16.2`, `1.17.8`, and
+`1.17.9` without Noumena traffic. Treat this as useful evidence, not a support
+declaration, until the matrix passes in CI and an intentional support policy is
+chosen.
 
 Current public engine-field evidence from 2026-06-21 is version-dependent. A
 disposable tarball plugin with `engines.opencode: ">=999.0.0"` still loaded under
 the workspace development opencode CLI, observed as `0.0.0-dev-202606182233`.
-The same probe under `opencode-ai@1.17.8` loaded the compatible fixture but did
-not load the incompatible fixture, with `opencode debug config` still exiting
-successfully.
+The integrated compatibility runner's engine-field probe under
+`opencode-ai@1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9` loaded the compatible
+fixture but did not load the incompatible fixture, with `opencode debug config`
+still exiting successfully.
 
 Add `engines.opencode` only after the chosen range passes the tarball
 install/import and plugin-loading smoke checks, and only after deciding whether

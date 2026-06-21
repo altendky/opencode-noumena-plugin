@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdir, mkdtemp } from "node:fs/promises";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -136,7 +136,22 @@ async function installOpencode(root, version) {
     },
   );
 
-  return { bin: path.join(prefix, "bin"), name };
+  return { bin: path.join(prefix, "bin"), home, name, prefix };
+}
+
+async function cleanSuccessfulVersionArtifacts(root, installed) {
+  await Promise.all([
+    rm(installed.prefix, { recursive: true, force: true }),
+    rm(installed.home, { recursive: true, force: true }),
+    rm(path.join(root, "engine", installed.name), {
+      recursive: true,
+      force: true,
+    }),
+    rm(path.join(root, "smoke", installed.name), {
+      recursive: true,
+      force: true,
+    }),
+  ]);
 }
 
 async function runSmoke(root, version) {
@@ -159,7 +174,7 @@ async function runSmoke(root, version) {
     `Testing opencode-ai@${version} with opencode ${versionResult.stdout.trim()}`,
   );
   try {
-    run("npm", ["run", "test:smoke"], {
+    run("node", ["scripts/smoke-test.mjs"], {
       cwd: repoRoot,
       env,
       timeout: smokeTimeout,
@@ -184,10 +199,19 @@ async function runSmoke(root, version) {
       `Engine-field smoke failed for opencode-ai@${version}: ${message}`,
     );
   }
+  await cleanSuccessfulVersionArtifacts(root, installed);
 }
 
 const root = await makeRoot();
 const versions = parseVersions();
+
+run("npm", ["run", "build"], {
+  cwd: repoRoot,
+  env: sanitizedEnv({
+    npm_config_cache: path.join(root, "npm-cache"),
+  }),
+  timeout: 180_000,
+});
 
 for (const version of versions) {
   await runSmoke(root, version);

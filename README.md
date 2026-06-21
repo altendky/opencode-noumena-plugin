@@ -136,8 +136,8 @@ Repository CI is configured to install and smoke-test against the proposed pinne
 pre-publish `opencode-ai` matrix by default, but that configured matrix is not
 yet a supported-version range.
 
-Mock-only compatibility smoke passed locally on 2026-06-21 against these pinned
-released CLI packages:
+Mock-only compatibility smoke passed locally as one full pinned batch on
+2026-06-21 against these released CLI packages:
 
 - `opencode-ai@1.15.13`
 - `opencode-ai@1.16.2`
@@ -150,9 +150,10 @@ minimum version and compatibility policy are confirmed.
 Local public engine-field probes on 2026-06-21 found version-dependent behavior:
 the workspace development opencode CLI loaded both a compatible fixture and an
 impossible `engines.opencode: ">=999.0.0"` fixture, while
-`opencode-ai@1.17.8` loaded the compatible fixture but did not load the
-incompatible fixture. Do not add `engines.opencode` until the supported-version
-matrix and field semantics are intentional.
+`opencode-ai@1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9` loaded the compatible
+fixture but did not load the incompatible fixture. Do not add
+`engines.opencode` until the supported-version matrix and field semantics are
+intentional.
 
 Compatibility probes are mock-only and can be run locally against explicit
 released CLI versions:
@@ -166,7 +167,9 @@ To test more than one candidate version, pass multiple version specs or set
 `OPENCODE_COMPAT_VERSIONS`. Mutable dist-tags such as `latest` are useful for
 exploratory drift checks, but support decisions should be based on pinned
 released versions. Slow compatibility runs can raise the per-version smoke
-timeout with `OPENCODE_NOUMENA_COMPAT_SMOKE_TIMEOUT_MS`.
+timeout with `OPENCODE_NOUMENA_COMPAT_SMOKE_TIMEOUT_MS`. The compatibility
+runner preserves failed-version artifacts for debugging and removes successful
+per-version artifacts to keep local temp usage bounded.
 
 Before publish, compatibility smoke tests should prove the supported opencode
 range, the package should document that range here, and any `engines.opencode`
