@@ -38,6 +38,9 @@ once releases begin.
   releases `1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9`.
 - Public local `engines.opencode` fixture probe for opencode tarball plugin
   loading behavior.
+- Release-readiness documentation for pre-publish gates, candidate compatibility
+  support policy, CI evidence expectations, and a local-only token-refresh smoke
+  plan.
 
 ### Changed
 
@@ -50,3 +53,4 @@ once releases begin.
   per-version artifacts while preserving failed-version artifacts for debugging.
 - Updated CI defaults so PR, push, and manual runs use the proposed pinned
   pre-publish `opencode-ai` matrix.
+- Included `CHANGELOG.md` in the eventual npm package file list.

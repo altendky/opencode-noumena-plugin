@@ -47,11 +47,14 @@ Open before first publish:
 - Determine the minimum supported opencode version and decide whether any
   `engines.opencode` field should be advisory or enforced, because current
   public tarball plugin-loading probes show version-dependent behavior.
+- Record CI evidence for the candidate pinned matrix before turning local
+  compatibility evidence into a support declaration.
 - Keep CI green for build, tests, pack dry-run, and tarball install/import smoke.
 - Verify the real Noumena redirect allowlist for explicit loopback IP callbacks.
 - Decide whether hosted relay/manual OAuth or paste-code login can use public
   plugin APIs.
-- Add smoke coverage for OAuth token refresh.
+- Add mock-only smoke coverage for OAuth token refresh, or explicitly defer it in
+  the first release notes with unit-test evidence.
 - Get explicit publish approval, cut a version, tag, and publish.
 
 ## Usage
@@ -175,6 +178,8 @@ Before publish, compatibility smoke tests should prove the supported opencode
 range, the package should document that range here, and any `engines.opencode`
 field should be added only after deciding whether it is advisory or enforced for
 the supported opencode range.
+The release documentation includes the current support-policy draft and the CI
+evidence checklist for turning smoke results into a support statement.
 
 ## Scope
 

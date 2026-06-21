@@ -271,7 +271,11 @@ The integrated public engine-field probe loaded the compatible fixture and did
 not load the incompatible `engines.opencode: ">=999.0.0"` fixture under each of
 those released CLIs. A separate local public engine-field probe on 2026-06-21
 showed the workspace development opencode CLI loading a tarball plugin even when
-it declared the impossible engine range. Do not publish until defaults are
+it declared the impossible engine range. Release documentation now records
+pre-publish gates, a candidate compatibility support-policy draft, CI evidence
+expectations, non-publishing CI status, and a mock-only token-refresh smoke plan.
+The eventual npm tarball file list now includes `CHANGELOG.md`. Do not publish
+until defaults are
 reconfirmed against actual `ncode`, compatibility range and `engines.opencode`
 policy are decided, hosted relay/manual or paste-code OAuth feasibility is
 resolved, token-refresh smoke coverage is added or consciously deferred, real

@@ -39,6 +39,37 @@ The first release flow should be simple:
 The preferred npm publish mechanism is GitHub Actions OIDC trusted publishing,
 with an `NPM_TOKEN` fallback only if needed.
 
+The repository currently has non-publishing CI only. Add and review the
+tag-triggered publish workflow before the first tag is pushed. Do not publish
+locally unless explicit publish approval also chooses that route.
+
+## Pre-Publish Gates
+
+First publish approval should wait for:
+
+- Implemented defaults are rechecked against actual `ncode` behavior and any
+  differences are documented.
+- The supported opencode policy is chosen, including the minimum released CLI
+  version and whether the supported range is open-ended or only documented as a
+  tested-version set.
+- The candidate released CLI matrix passes locally and in CI with pinned
+  `opencode-ai` versions. Mutable dist-tags remain drift checks only.
+- The `engines.opencode` decision is recorded. Keep the field absent until its
+  range and advisory/enforced semantics are intentional.
+- CI release checks pass and evidence links or command summaries are attached to
+  the release-prep PR.
+- Hosted relay/manual OAuth and paste-code login are implemented, or they are
+  explicitly out of scope for the first release notes.
+- OAuth token-refresh smoke coverage is added, or it is explicitly deferred in
+  the first release notes with the existing unit-test evidence called out.
+- Real Noumena redirect allowlist behavior for explicit loopback IP callback URIs
+  is verified, or browser OAuth is documented as mock-verified only.
+- `package.json` version, package contents, README compatibility notes, and
+  `CHANGELOG.md` are reviewed.
+
+Evidence should summarize commands and results only. Do not include tokens, API
+keys, or real Noumena request details in logs, PR bodies, or release notes.
+
 ## CI Release Checks
 
 CI should validate release packaging on pull requests and main branch pushes.
@@ -62,6 +93,10 @@ runs default to the current proposed pinned pre-publish matrix: `1.15.13`,
 `1.16.2`, `1.17.8`, and `1.17.9`. Manual workflow dispatch accepts an
 `opencode_cli_versions` JSON array for exploratory compatibility smoke runs
 against additional released CLI versions.
+
+For the first release-prep PR, include the CI run URL for the default matrix and
+summarize any local compatibility commands that were run. A local-only pass is
+useful evidence, but it should not replace CI evidence for declaring support.
 
 Publishing should happen only on `v*` tag pushes.
 
@@ -102,9 +137,44 @@ The integrated compatibility runner's engine-field probe under
 fixture but did not load the incompatible fixture, with `opencode debug config`
 still exiting successfully.
 
+Candidate support-policy draft:
+
+- Treat `opencode-ai@1.15.13` as the current candidate minimum only because it is
+  the oldest pinned released CLI with a local full-batch mock-only pass.
+- Treat `1.16.2`, `1.17.8`, and `1.17.9` as bracket/current evidence, not a
+  support declaration by themselves.
+- Declare support only after the chosen pinned matrix passes in CI. If support is
+  documented as an open-ended range, keep mutable dist-tag checks as drift
+  detection rather than release-blocking evidence.
+- If `engines.opencode` is added, match it to the documented support floor and
+  only add it after confirming the selected released CLIs enforce incompatible
+  public tarball plugins as expected.
+- If engine semantics remain version-dependent, prefer a docs-only compatibility
+  statement for the first release instead of declaring `engines.opencode`.
+
 Add `engines.opencode` only after the chosen range passes the tarball
 install/import and plugin-loading smoke checks, and only after deciding whether
 the field is advisory or enforced for that range.
+
+## OAuth Token-Refresh Smoke Plan
+
+Keep refresh smoke local-only and mock-only:
+
+1. Start opencode through the public CLI and public server routes, as the current
+   smoke suite does.
+2. Store expired Noumena OAuth credentials through public auth storage using
+   marker access and refresh tokens.
+3. Point `NOUMENA_ISSUER_BASE_URL` at a local mock token endpoint and point model
+   traffic at a local mock model endpoint.
+4. Trigger a Noumena model request and verify the token endpoint receives a
+   refresh-token grant with Noumena's OAuth beta header.
+5. Verify the model request uses the refreshed access token and does not leak the
+   old token or refresh token in output.
+6. Verify persisted auth updates only the public SDK OAuth fields until the
+   `accountId` persistence path is confirmed through public plugin APIs.
+
+This plan should not open a browser, contact Noumena, print marker secrets, or
+depend on private opencode internals.
 
 ## Documentation Release Notes
 
