@@ -24,9 +24,10 @@ parsing, token-exchange request construction and timeout-bounded execution, and 
 local loopback callback server helper that validates state, renders minimal
 success/failure pages, and cleans up after success, failure, timeout, or
 cancellation. The browser `auto` opencode auth method is wired and returns OAuth
-credentials for opencode to persist after a successful mocked token exchange. It
-does not yet implement hosted relay/manual login, paste-code login, token
-refresh, or real Noumena redirect allowlist verification.
+credentials for opencode to persist after a successful mocked token exchange.
+Stored OAuth token refresh is implemented lazily in the auth loader. Hosted
+relay/manual login, paste-code login, and real Noumena redirect allowlist
+verification are not implemented yet.
 
 The public `@opencode-ai/plugin` types expose OAuth auth methods with `auto` and
 `code` callbacks. Current smoke coverage uses an instrumented local plugin and
@@ -38,7 +39,9 @@ authorize/callback routes invoke a `code` callback and persist returned OAuth
 credentials. A local-only smoke also drives the real browser OAuth method through
 the public CLI with mock authorize/token endpoints, verifies token exchange
 headers and body, and verifies returned OAuth credentials persist under
-`noumena`.
+`noumena`. The same local-only mock smoke suite verifies expired stored OAuth
+token refresh, refreshed bearer model traffic, and refreshed public OAuth
+`auth.set` fields without Noumena traffic.
 
 The public callback contract does not provide a cancellation signal to OAuth
 methods. Browser callback timeout and cancellation handling must therefore be

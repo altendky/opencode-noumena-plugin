@@ -69,5 +69,5 @@ jobs:
       - name: Engine-field public loading smoke
         run: npm run test:engines
 
-      - name: Dry-run pack
+      - name: Dry-run pack and verify contents
         run: npm run pack:dry-run

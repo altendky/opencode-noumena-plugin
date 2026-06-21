@@ -22,7 +22,7 @@ Package checks:
 npm run build
 npm run typecheck
 npm test
-npm pack --dry-run
+npm run pack:dry-run
 ```
 
 Documentation checks:

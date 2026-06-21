@@ -269,8 +269,9 @@ unknowns, limitations, and pre-publish blockers. The Phase 8 CI tarball
 install/import criterion is now prepared through a GitHub Actions workflow for
 pull requests, `main` branch pushes, and manual dispatch. It runs build,
 typecheck, unit tests, the existing local/mock-only smoke suite, dry-run
-packaging, the smoke suite's generated-tarball install/import checks, and a
-public `engines.opencode` fixture probe. PR, push, and manual CI runs default to
+packaging with package-contents assertions, the smoke suite's
+generated-tarball install/import checks, and a public `engines.opencode` fixture
+probe. PR, push, and manual CI runs default to
 the current proposed pinned pre-publish matrix: `opencode-ai@1.15.13`, `1.16.2`,
 `1.17.8`, and `1.17.9`. A local mock-only compatibility smoke runner makes
 additional released CLI probes repeatable without declaring support prematurely.
@@ -285,8 +286,9 @@ pre-publish gates, a candidate compatibility support-policy draft, CI evidence
 expectations, non-publishing CI status, and mock-only token-refresh smoke
 coverage. Release documentation now also includes a first release-prep evidence
 packet checklist and a tag-triggered publish workflow draft without enabling
-publishing. The eventual npm tarball file list now includes `CHANGELOG.md`. Do
-not publish until defaults are
+publishing. The eventual npm tarball file list now includes `CHANGELOG.md`, and
+`pack:dry-run` verifies the intended package file set before publish. Do not
+publish until defaults are
 reconfirmed against actual `ncode`, compatibility range and `engines.opencode`
 policy are decided, hosted relay/manual or paste-code OAuth feasibility is
 resolved, real Noumena redirect allowlist behavior is verified, and explicit

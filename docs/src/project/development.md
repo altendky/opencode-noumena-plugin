@@ -35,13 +35,15 @@ npm install
 npm run build
 npm run typecheck
 npm test
-npm pack --dry-run
+npm run pack:dry-run
 ```
 
 The first implementation should keep unit tests focused on deterministic helpers,
 local-only callback-server behavior, and plugin hook outputs.
 opencode smoke tests should prove local-path loading, packed-tarball loading, and
-header behavior against mocked endpoints before publish.
+header behavior against mocked endpoints before publish. The package dry run
+should verify the intended npm file set before any release-prep PR claims package
+contents are ready.
 
 ## Manual opencode Smoke Checks
 

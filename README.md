@@ -36,9 +36,10 @@ Current local and mock-only coverage verifies:
   `engines.opencode` fixture ranges.
 
 Repository CI is configured to run build, typecheck, unit tests, mock smoke tests,
-dry-run packaging, and tarball install/import coverage on pull requests and
-`main` branch pushes. PR, push, and manual CI runs default to the current
-proposed pinned pre-publish `opencode-ai` matrix. The manual CI dispatch accepts
+dry-run packaging with package-contents assertions, and tarball install/import
+coverage on pull requests and `main` branch pushes. PR, push, and manual CI runs
+default to the current proposed pinned pre-publish `opencode-ai` matrix. The
+manual CI dispatch accepts
 an `opencode_cli_versions` JSON array for exploratory compatibility smoke runs
 against additional released CLI versions.
 
@@ -50,7 +51,8 @@ Open before first publish:
   public tarball plugin-loading probes show version-dependent behavior.
 - Record CI evidence for the candidate pinned matrix before turning local
   compatibility evidence into a support declaration.
-- Keep CI green for build, tests, pack dry-run, and tarball install/import smoke.
+- Keep CI green for build, tests, pack dry-run/package-contents checks, and
+  tarball install/import smoke.
 - Verify the real Noumena redirect allowlist for explicit loopback IP callbacks.
 - Decide whether hosted relay/manual OAuth or paste-code login can use public
   plugin APIs.
@@ -231,7 +233,8 @@ mise exec -- npm run pack:dry-run
 
 The smoke suite uses temporary opencode config/auth storage, local mock OAuth and
 model endpoints, and redacted output. It must not send real Noumena traffic or
-print tokens/API keys.
+print tokens/API keys. The pack dry run verifies that the npm package contains
+only `dist/`, README, changelog, license files, and `package.json`.
 
 ## Project Documentation
 

@@ -80,7 +80,8 @@ Expected npm release checks:
 - Build compiled JavaScript.
 - Run TypeScript typecheck.
 - Run tests.
-- Run `npm pack --dry-run` or equivalent tarball packaging.
+- Run `npm pack --dry-run` or equivalent tarball packaging with package-contents
+  assertions.
 - Install the generated tarball into a temporary project.
 - Verify opencode can import the compiled plugin entry.
 - Probe public plugin loading behavior for `engines.opencode`.
@@ -90,8 +91,10 @@ The repository now includes a GitHub Actions CI workflow for pull requests,
 publishing, using the existing local/mock-only smoke suite for tarball
 install/import and opencode plugin loading coverage. PR, push, and manual CI
 runs default to the current proposed pinned pre-publish matrix: `1.15.13`,
-`1.16.2`, `1.17.8`, and `1.17.9`. Manual workflow dispatch accepts an
-`opencode_cli_versions` JSON array for exploratory compatibility smoke runs
+`1.16.2`, `1.17.8`, and `1.17.9`. The dry-run packaging step now asserts the
+intended package file set: `dist/`, README, changelog, licenses, and
+`package.json`, with no extra top-level files. Manual workflow dispatch accepts
+an `opencode_cli_versions` JSON array for exploratory compatibility smoke runs
 against additional released CLI versions.
 
 For the first release-prep PR, include the CI run URL for the default matrix and

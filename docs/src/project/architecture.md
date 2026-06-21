@@ -121,8 +121,10 @@ public CLI, hits the plugin-owned loopback callback server, verifies the token
 exchange request shape, and verifies OAuth credentials persist under `noumena`.
 
 This proves the public opencode runtime shape used by the browser OAuth method.
-It does not prove Noumena's redirect allowlist, actual browser opening behavior,
-hosted relay/manual behavior, paste-code login, or token refresh.
+A separate local-only mock smoke verifies expired stored OAuth refresh, refreshed
+bearer model traffic, and refreshed public OAuth `auth.set` fields. These smokes
+do not prove Noumena's redirect allowlist, actual browser opening behavior,
+hosted relay/manual behavior, or paste-code login.
 
 ## Core-Only PR Behavior
 

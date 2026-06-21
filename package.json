@@ -47,7 +47,7 @@
     "test:compat": "node scripts/compat-smoke.mjs",
     "test:engines": "node scripts/engine-field-smoke.mjs",
     "test:smoke": "npm run build && node scripts/smoke-test.mjs",
-    "pack:dry-run": "npm pack --dry-run"
+    "pack:dry-run": "node scripts/pack-contents-smoke.mjs"
   },
   "peerDependencies": {
     "@opencode-ai/plugin": ">=1.0.0"

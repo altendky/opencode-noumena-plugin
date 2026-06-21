@@ -45,6 +45,7 @@ once releases begin.
   coverage.
 - First-release evidence-packet checklist and tag-triggered publish workflow
   draft, without enabling publishing.
+- Dry-run package-contents smoke for the intended npm file set.
 
 ### Changed
 
@@ -60,3 +61,4 @@ once releases begin.
 - Included `CHANGELOG.md` in the eventual npm package file list.
 - Updated release-readiness docs now that token-refresh smoke coverage is
   implemented instead of only planned.
+- Made `pack:dry-run` assert the expected package contents before publish.

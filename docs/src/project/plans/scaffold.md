@@ -65,7 +65,7 @@ Expected scripts:
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "pack:dry-run": "npm pack --dry-run"
+    "pack:dry-run": "node scripts/pack-contents-smoke.mjs"
   }
 }
 ```
