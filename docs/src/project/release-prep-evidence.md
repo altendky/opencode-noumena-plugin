@@ -7,6 +7,112 @@ Do not paste raw logs.
 Do not include tokens, API keys, refresh tokens, authorization codes, bearer
 headers, raw real-service request details, or full real-service logs.
 
+## Release-Prep PR Body Skeleton
+
+Copy this skeleton into the first release-prep PR body, then replace every
+placeholder with concise no-secrets evidence or `N/A`. Keep raw logs in CI and
+local artifacts only; link summarized CI runs or Step Summaries instead.
+
+```markdown
+## Summary
+
+- Release-prep scope: <version/readiness/docs-only summary>.
+- Runtime plugin behavior changed: <No, or concise summary>.
+- Publishing enabled: No.
+- `private: true`: Present unless this PR has explicit publish approval.
+- `engines.opencode`: Absent unless this PR records an intentional range decision.
+- Real Noumena traffic: Not run unless explicitly approved below.
+- Private opencode internals inspected: No.
+
+## Release Candidate
+
+| Field | Value |
+| ----- | ----- |
+| Package version | `0.0.0` or release candidate version |
+| Release commit | `<commit>` or `N/A` |
+| Proposed tag | `vX.Y.Z` or `N/A` |
+| Publish route | `N/A` unless explicit publish approval exists |
+| Publish approval reference | `N/A` |
+
+## CI Evidence
+
+| Evidence | Result |
+| -------- | ------ |
+| Default pinned matrix CI run URL | `<link>` |
+| Workflow action refs pinned to full SHAs | `Yes` / `No` |
+| Documentation job summary reviewed | `Yes` / `No` |
+| Compatibility matrix summaries reviewed | `Yes` / `No` |
+| Manual-dispatch matrix run URL | `<link>` or `N/A` |
+
+| `opencode-ai` version | CI job result | Mock smoke | Tarball install/import | Engine-field probe |
+| --------------------- | ------------- | ---------- | ---------------------- | ------------------ |
+| `1.15.13` | `<pass/fail/N/A>` | `<pass/fail/N/A>` | `<pass/fail/N/A>` | `<pass/fail/N/A>` |
+| `1.16.2` | `<pass/fail/N/A>` | `<pass/fail/N/A>` | `<pass/fail/N/A>` | `<pass/fail/N/A>` |
+| `1.17.8` | `<pass/fail/N/A>` | `<pass/fail/N/A>` | `<pass/fail/N/A>` | `<pass/fail/N/A>` |
+| `1.17.9` | `<pass/fail/N/A>` | `<pass/fail/N/A>` | `<pass/fail/N/A>` | `<pass/fail/N/A>` |
+
+## Local Evidence
+
+| Command | Result | Notes |
+| ------- | ------ | ----- |
+| `mise exec -- markdownlint-cli2 "**/*.md"` | `<pass/fail/N/A>` | Documentation style only. |
+| `mise exec -- npm run build` | `<pass/fail/N/A>` | |
+| `mise exec -- npm run typecheck` | `<pass/fail/N/A>` | |
+| `mise exec -- npm test` | `<pass/fail/N/A>` | |
+| `mise exec -- npm run test:smoke` | `<pass/fail/N/A>` | Local mock endpoints only. |
+| `mise exec -- npm run test:compat:pinned` | `<pass/fail/N/A>` | Exact pinned versions only. |
+| `mise exec -- npm run test:engines` | `<pass/fail/N/A>` | Public engine-field probe only. |
+| `mise exec -- npm run pack:dry-run` | `<pass/fail/N/A>` | Run after build. |
+| `mise exec -- mdbook build docs && mise exec -- mdbook test docs` | `<pass/fail/N/A>` | Documentation only. |
+
+## Package Contents
+
+| Expected package content | Result |
+| ------------------------ | ------ |
+| `dist/` compiled JavaScript and declarations | `<present/missing/N/A>` |
+| `README.md` | `<present/missing/N/A>` |
+| `CHANGELOG.md` | `<present/missing/N/A>` |
+| `LICENSE-MIT` | `<present/missing/N/A>` |
+| `LICENSE-APACHE` | `<present/missing/N/A>` |
+| `package.json` | `<present/missing/N/A>` |
+| No extra top-level files | `<yes/no/N/A>` |
+
+## Compatibility Decision
+
+- Selected support shape: <docs-only tested-version set, docs-only open-ended range, or intentional `engines.opencode` range>.
+- Supported/tested versions: <exact versions or `N/A`>.
+- `engines.opencode`: <absent or exact intentional range>.
+- README compatibility wording: <exact sentence or link>.
+- Release-note compatibility wording: <exact sentence or link>.
+
+## OAuth Scope And Real-Service Gates
+
+| Surface | Release status | Approval reference |
+| ------- | -------------- | ------------------ |
+| Browser OAuth | Local/mock-verified only unless approved real allowlist verification completed. | `N/A` |
+| Lazy stored OAuth refresh | Local/mock-verified only unless approved real token-endpoint verification completed. | `N/A` |
+| Hosted relay/manual OAuth | Deferred unless public contracts are confirmed before publish. | `N/A` |
+| Paste-code login | Deferred unless public contracts are confirmed before publish. | `N/A` |
+| Real Noumena redirect allowlist | Not run unless explicitly approved. | `N/A` |
+| Real Noumena token endpoint | Not run unless explicitly approved. | `N/A` |
+| Real Noumena model request | Not run. | `N/A` |
+
+## Defaults Recheck Provenance
+
+Defaults recheck provenance: On YYYY-MM-DD, defaults were rechecked against <public `ncode` or Noumena surface> <version/ref>. No private opencode internals were inspected and no real Noumena traffic was sent. Observed defaults matched <provider base URL, OAuth URLs, client ID, scopes, model ID/name/limits>. Differences: <none or concise documented difference>. Pricing remains <unknown or official source>.
+
+## Release Notes Draft
+
+- Supported surfaces: <provider/model/API-key/OAuth/refresh summary>.
+- Compatibility: <exact wording from the compatibility decision>.
+- Known limitations: <hosted relay/manual login, paste-code login, real redirect allowlist, browser opening, token refresh verification, pricing, cross-process refresh races>.
+
+## No-Secrets Review
+
+- No tokens, API keys, refresh tokens, authorization codes, bearer headers, raw real-service request details, or full real-service logs are included in this PR body.
+- Any approved real-service evidence is summarized only as pass/fail status, timestamp, client ID class, and redirect URI forms tested.
+```
+
 ## Release Candidate
 
 | Field | Value |

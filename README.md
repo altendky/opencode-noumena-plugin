@@ -214,10 +214,11 @@ released versions here and should not infer an open-ended minimum from the oldes
 passing version. Any `engines.opencode` field should be added only after a later
 explicit decision that the range and advisory/enforced semantics are intentional.
 The release documentation includes the current support-policy draft, CI evidence
-checklist, release-prep evidence packet template with tested-version-set wording
-and fallback support-shape options, OAuth release-scope decision checklist,
-browser-opening and redirect allowlist evidence fields, and draft tag-triggered
-publish workflow shape; no publishing workflow is enabled yet.
+checklist, release-prep evidence packet template with a copyable PR body skeleton,
+tested-version-set wording and fallback support-shape options, OAuth
+release-scope decision checklist, browser-opening and redirect allowlist evidence
+fields, and draft tag-triggered publish workflow shape; no publishing workflow is
+enabled yet.
 
 ## Scope
 

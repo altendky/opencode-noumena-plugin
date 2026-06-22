@@ -77,6 +77,9 @@ once releases begin.
 - Defaults-recheck provenance wording that limits first-release evidence to
   public `ncode` or Noumena surfaces, local-only mock observations, and
   no-secrets PR summaries.
+- Copyable release-prep PR body skeleton using only CI links, local/mock evidence,
+  public defaults provenance, explicit real-service approval fields, and
+  no-secrets review checks.
 
 ### Changed
 

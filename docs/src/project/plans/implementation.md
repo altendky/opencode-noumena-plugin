@@ -297,12 +297,12 @@ pre-publish gates, a candidate docs-only exact tested-version support-policy
 draft, CI evidence expectations, non-publishing CI status, a compatibility
 decision packet checklist, and mock-only token-refresh smoke coverage. Release
 documentation now also includes a first release-prep evidence packet checklist, a
-reusable evidence packet template with a first-release notes draft, per-version
-CI matrix evidence rows, support wording for the current tested-version-set draft
-plus fallback wording for other explicitly chosen support shapes,
-defaults-recheck provenance fields and wording, dedicated
-actual-browser-opening and real redirect allowlist evidence fields, and a
-tag-triggered publish workflow draft without enabling publishing. A
+reusable evidence packet template with a copyable PR body skeleton and a
+first-release notes draft, per-version CI matrix evidence rows, support wording
+for the current tested-version-set draft plus fallback wording for other
+explicitly chosen support shapes, defaults-recheck provenance fields and wording,
+dedicated actual-browser-opening and real redirect allowlist evidence fields, and
+a tag-triggered publish workflow draft without enabling publishing. A
 first-release OAuth scope decision now records browser OAuth and lazy stored OAuth
 refresh as local/mock-verified surfaces, keeps hosted relay/manual OAuth and
 paste-code login deferred unless public contracts are confirmed before publish,
