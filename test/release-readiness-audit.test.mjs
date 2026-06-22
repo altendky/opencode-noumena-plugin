@@ -1,0 +1,81 @@
+import { describe, expect, it } from "vitest";
+import {
+  findForbiddenWorkflowSignals,
+  findWorkflowUses,
+  isLocalWorkflowUse,
+  isPinnedActionUse,
+} from "../scripts/release-readiness-audit.mjs";
+
+const FULL_SHA = "34e114876b0b11c390a56381ad16ebd13914f8d5";
+
+describe("release-readiness workflow audit helpers", () => {
+  it("finds workflow action uses and distinguishes full-SHA pins from mutable refs", () => {
+    const workflow = `
+name: CI
+jobs:
+  checks:
+    steps:
+      - uses: actions/checkout@${FULL_SHA}
+      - uses: "actions/setup-node@v4" # actions/setup-node@v4
+      - uses: './.github/actions/local-check'
+      - uses: ../shared/action
+`;
+
+    const uses = findWorkflowUses(workflow);
+    const externalUses = uses.filter((use) => !isLocalWorkflowUse(use.value));
+    const unpinnedExternalUses = externalUses
+      .filter((use) => !isPinnedActionUse(use.value))
+      .map((use) => use.value);
+
+    expect(uses.map((use) => use.value)).toEqual([
+      `actions/checkout@${FULL_SHA}`,
+      "actions/setup-node@v4",
+      "./.github/actions/local-check",
+      "../shared/action",
+    ]);
+    expect(unpinnedExternalUses).toEqual(["actions/setup-node@v4"]);
+  });
+
+  it("does not treat uses-looking text inside YAML block scalars as action uses", () => {
+    const workflow = `
+name: CI
+jobs:
+  docs:
+    steps:
+      - name: Write summary
+        run: |
+          echo "uses: actions/checkout@v4"
+          echo "  uses: actions/setup-node@v4"
+      - uses: actions/checkout@${FULL_SHA}
+`;
+
+    expect(findWorkflowUses(workflow).map((use) => use.value)).toEqual([
+      `actions/checkout@${FULL_SHA}`,
+    ]);
+  });
+
+  it("detects publish-enabling workflow signals with inline comments", () => {
+    const workflow = `
+name: CI
+# npm publish
+# NPM_TOKEN
+on:
+  push:
+    tags: # tag-triggered publishing would be release-enabling
+      - "v*"
+permissions:
+  contents: read
+  id-token: write # OIDC trusted publishing would be release-enabling
+jobs:
+  release:
+    steps:
+      - run: npm publish --dry-run # publish commands stay blocked until release prep
+`;
+
+    expect(findForbiddenWorkflowSignals(workflow).map((signal) => signal.label)).toEqual([
+      "npm publish command",
+      "OIDC publish permission",
+      "tag trigger",
+    ]);
+  });
+});

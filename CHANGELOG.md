@@ -85,6 +85,8 @@ once releases begin.
   publish-enabling workflow signals before explicit publish approval.
 - Local release-readiness audit checks for full-SHA workflow action pins and the
   CI release-audit Step Summary evidence row.
+- Local release-readiness audit parser coverage for workflow action pins, inline
+  publish-signal comments, and YAML block-scalar false positives.
 
 ### Changed
 
@@ -112,3 +114,5 @@ once releases begin.
   stalls report phase-specific timeout diagnostics.
 - Refreshed local full-batch mock-only compatibility evidence for the proposed
   pinned `opencode-ai` matrix.
+- Made the release-readiness workflow action-pin audit recognize both `uses:` and
+  inline `- uses:` step syntax.

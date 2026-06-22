@@ -171,9 +171,10 @@ or real Noumena request details.
 The local release-readiness audit is a guardrail, not publish approval. It checks
 that `private: true` remains present, `engines.opencode` remains absent, release
 docs still point at the evidence skeleton, workflow action references stay pinned
-to full commit SHAs, CI still exposes the release-readiness audit evidence row,
-and no workflow contains publish commands, publish tokens, OIDC publish
-permissions, tag triggers, or publish-like workflow filenames.
+to full commit SHAs in both `uses:` and inline `- uses:` step syntax, CI still
+exposes the release-readiness audit evidence row, and no workflow contains
+publish commands, publish tokens, OIDC publish permissions, tag triggers, or
+publish-like workflow filenames.
 
 ## Defaults Recheck Provenance
 

@@ -1,6 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const repoRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -124,7 +124,7 @@ async function auditDocs() {
   );
 }
 
-function stripYamlComments(text) {
+export function stripYamlComments(text) {
   return text
     .split("\n")
     .filter((line) => !line.trimStart().startsWith("#"))
@@ -151,7 +151,7 @@ function startsBlockScalar(line) {
   return /^\s*[^#\n]+:\s*[|>][+-]?\s*(?:#.*)?$/u.test(line);
 }
 
-function findWorkflowUses(workflow) {
+export function findWorkflowUses(workflow) {
   const uses = [];
   let blockScalarIndent;
 
@@ -169,7 +169,7 @@ function findWorkflowUses(workflow) {
       return;
     }
 
-    const match = line.match(/^\s*uses\s*:\s*(?<value>.+)$/u);
+    const match = line.match(/^\s*(?:-\s*)?uses\s*:\s*(?<value>.+)$/u);
     if (match) {
       uses.push({
         line: index + 1,
@@ -181,11 +181,11 @@ function findWorkflowUses(workflow) {
   return uses;
 }
 
-function isLocalWorkflowUse(value) {
+export function isLocalWorkflowUse(value) {
   return value.startsWith("./") || value.startsWith("../");
 }
 
-function isPinnedActionUse(value) {
+export function isPinnedActionUse(value) {
   const atIndex = value.lastIndexOf("@");
 
   if (atIndex === -1) {
@@ -193,6 +193,45 @@ function isPinnedActionUse(value) {
   }
 
   return /^[0-9a-f]{40}$/iu.test(value.slice(atIndex + 1));
+}
+
+export const forbiddenWorkflowSignals = [
+  {
+    label: "npm publish command",
+    pattern: /\bnpm\s+publish\b/iu,
+  },
+  {
+    label: "pnpm publish command",
+    pattern: /\bpnpm\s+publish\b/iu,
+  },
+  {
+    label: "yarn npm publish command",
+    pattern: /\byarn\s+npm\s+publish\b/iu,
+  },
+  {
+    label: "npm token secret",
+    pattern: /\bNPM_TOKEN\b/u,
+  },
+  {
+    label: "node auth token secret",
+    pattern: /\bNODE_AUTH_TOKEN\b/u,
+  },
+  {
+    label: "OIDC publish permission",
+    pattern: /^\s*id-token\s*:\s*['"]?write['"]?\s*(?:#.*)?$/imu,
+  },
+  {
+    label: "tag trigger",
+    pattern: /^\s*tags\s*:/imu,
+  },
+];
+
+export function findForbiddenWorkflowSignals(workflow) {
+  const strippedWorkflow = stripYamlComments(workflow);
+
+  return forbiddenWorkflowSignals.filter((signal) =>
+    signal.pattern.test(strippedWorkflow),
+  );
 }
 
 async function auditWorkflows() {
@@ -207,37 +246,6 @@ async function auditWorkflows() {
     recordFailure("workflow audit", "Expected at least one workflow to audit");
     return;
   }
-
-  const forbiddenWorkflowSignals = [
-    {
-      label: "npm publish command",
-      pattern: /\bnpm\s+publish\b/iu,
-    },
-    {
-      label: "pnpm publish command",
-      pattern: /\bpnpm\s+publish\b/iu,
-    },
-    {
-      label: "yarn npm publish command",
-      pattern: /\byarn\s+npm\s+publish\b/iu,
-    },
-    {
-      label: "npm token secret",
-      pattern: /\bNPM_TOKEN\b/u,
-    },
-    {
-      label: "node auth token secret",
-      pattern: /\bNODE_AUTH_TOKEN\b/u,
-    },
-    {
-      label: "OIDC publish permission",
-      pattern: /^\s*id-token\s*:\s*['"]?write['"]?\s*(?:#.*)?$/imu,
-    },
-    {
-      label: "tag trigger",
-      pattern: /^\s*tags\s*:/imu,
-    },
-  ];
 
   let externalActionUses = 0;
 
@@ -266,13 +274,11 @@ async function auditWorkflows() {
       }
     }
 
-    for (const signal of forbiddenWorkflowSignals) {
-      if (signal.pattern.test(workflow)) {
-        recordFailure(
-          "publish workflow signal",
-          `${workflowFile} contains ${signal.label}`,
-        );
-      }
+    for (const signal of findForbiddenWorkflowSignals(workflow)) {
+      recordFailure(
+        "publish workflow signal",
+        `${workflowFile} contains ${signal.label}`,
+      );
     }
   }
 
@@ -309,19 +315,27 @@ async function auditWorkflows() {
   );
 }
 
-await auditPackageMetadata();
-await auditDocs();
-await auditWorkflows();
+async function main() {
+  await auditPackageMetadata();
+  await auditDocs();
+  await auditWorkflows();
 
-if (failures.length > 0) {
-  console.error("Release-readiness audit failed:");
-  for (const failure of failures) {
-    console.error(`- ${failure.name}: ${failure.detail}`);
+  if (failures.length > 0) {
+    console.error("Release-readiness audit failed:");
+    for (const failure of failures) {
+      console.error(`- ${failure.name}: ${failure.detail}`);
+    }
+    process.exitCode = 1;
+  } else {
+    console.log("Release-readiness audit passed:");
+    for (const pass of passes) {
+      console.log(`- ${pass.name}: ${pass.detail}`);
+    }
   }
-  process.exitCode = 1;
-} else {
-  console.log("Release-readiness audit passed:");
-  for (const pass of passes) {
-    console.log(`- ${pass.name}: ${pass.detail}`);
-  }
+}
+
+const entrypoint = process.argv[1];
+
+if (entrypoint && import.meta.url === pathToFileURL(entrypoint).href) {
+  await main();
 }
