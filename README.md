@@ -56,13 +56,13 @@ CLI versions.
 Open before first publish:
 
 - Confirm implemented defaults still match actual `ncode` behavior.
-- Determine the minimum supported opencode version and decide whether any
-  `engines.opencode` field should be advisory or enforced, because current
-  public tarball plugin-loading probes show version-dependent behavior.
+- Confirm the draft first-release compatibility shape: a docs-only exact
+  tested-version set for pinned released `opencode-ai` versions that pass
+  release-prep CI.
 - Record CI evidence for the candidate pinned matrix before turning local
   compatibility evidence into a support declaration.
-- Choose a first-release compatibility support shape: exact tested-version set,
-  docs-only open-ended range, or intentional `engines.opencode` range.
+- Keep `engines.opencode` absent unless a later explicit release-prep decision
+  intentionally chooses a metadata-enforced range.
 - Keep CI green for build, tests, docs, pack dry-run/package-contents checks,
   and tarball install/import smoke.
 - Verify the real Noumena redirect allowlist for explicit loopback IP callbacks
@@ -155,8 +155,14 @@ only the public SDK OAuth fields until a compatible public path is confirmed.
 
 ## Compatibility
 
-The minimum supported opencode version is not determined yet, so the package does
-not declare `engines.opencode`.
+The minimum supported opencode version for an open-ended range is not determined
+yet, so the package does not declare `engines.opencode`.
+The current first-release support-policy draft is a docs-only exact
+tested-version set: list the pinned released `opencode-ai` versions that pass
+release-prep CI, state that compatibility is documented rather than
+package-manager-enforced, and keep `engines.opencode` absent. This draft is not a
+support declaration until CI evidence exists and the release-prep decision packet
+approves the exact wording.
 Current local smoke coverage has been run against the development opencode CLI
 available in this workspace, observed as `0.0.0-dev-202606182233`.
 Repository CI is configured to install and smoke-test against the proposed pinned
@@ -202,15 +208,16 @@ per-version artifacts to keep local temp usage bounded. The mock smoke suite
 also bounds local opencode HTTP route calls so a stalled local route reports the
 affected phase instead of only consuming the outer compatibility timeout.
 
-Before publish, compatibility smoke tests should prove the supported opencode
-range, the package should document that range here, and any `engines.opencode`
-field should be added only after deciding whether it is advisory or enforced for
-the supported opencode range.
+Before publish, compatibility smoke tests should prove the chosen support shape.
+For the current draft, the package should document only the exact CI-passing
+released versions here and should not infer an open-ended minimum from the oldest
+passing version. Any `engines.opencode` field should be added only after a later
+explicit decision that the range and advisory/enforced semantics are intentional.
 The release documentation includes the current support-policy draft, CI evidence
-checklist, release-prep evidence packet template with compatibility
-support-shape options, OAuth release-scope decision checklist, browser-opening
-and redirect allowlist evidence fields, and draft tag-triggered publish workflow
-shape; no publishing workflow is enabled yet.
+checklist, release-prep evidence packet template with tested-version-set wording
+and fallback support-shape options, OAuth release-scope decision checklist,
+browser-opening and redirect allowlist evidence fields, and draft tag-triggered
+publish workflow shape; no publishing workflow is enabled yet.
 
 ## Scope
 

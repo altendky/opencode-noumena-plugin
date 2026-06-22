@@ -71,6 +71,9 @@ once releases begin.
 - Release-prep evidence field for confirming CI workflow actions are pinned to
   immutable commit SHAs.
 - CI Markdown lint release-prep evidence using the existing pinned mise tooling.
+- Draft first-release compatibility support wording for a docs-only exact
+  tested-version set with `engines.opencode` absent until an explicit range
+  decision is made.
 
 ### Changed
 

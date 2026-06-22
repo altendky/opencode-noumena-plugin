@@ -127,18 +127,26 @@ Tradeoff:
 
 ## Require Pinned Compatibility Evidence
 
-Decision: do not add `engines.opencode` or claim a supported opencode range from
-one passing CLI version.
+Decision: use a docs-only exact tested-version set as the current first-release
+support-policy draft. Document the pinned released `opencode-ai` versions that
+pass release-prep CI, keep `engines.opencode` absent, and do not claim a final
+supported set or range until the release-prep decision packet approves the exact
+wording.
 
 Reasoning:
 
 - External plugin loading, auth methods, provider injection, and fetch override
   ordering are all opencode-version-sensitive.
 - The configured CI matrix is useful release-readiness evidence when it passes,
-  but it does not by itself choose a minimum supported range.
+  but it does not by itself choose a final supported set or minimum supported
+  range.
 - Local mock-only compatibility smoke passed on 2026-06-22 against pinned
   released packages `opencode-ai@1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9`, but
   that evidence still needs to be turned into an intentional support policy.
+- A docs-only tested-version set is the most conservative first-release shape:
+  it avoids inferring an open-ended minimum from the oldest passing version and
+  avoids depending on `engines.opencode` semantics before they are intentionally
+  chosen for this package.
 - Local mock smoke route calls are timeout-bounded so future compatibility stalls
   should identify the affected public opencode route phase before the outer
   per-version timeout expires.
@@ -155,6 +163,5 @@ Reasoning:
 
 Tradeoff:
 
-- The package stays conservative and omits `engines.opencode` until a pinned
-  version matrix is chosen and the field's purpose is intentional for that
-  supported range.
+- Users get documented exact-version evidence for the first release rather than
+  a package-manager-enforced compatibility range.

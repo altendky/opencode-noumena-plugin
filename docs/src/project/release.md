@@ -272,9 +272,10 @@ answers these questions before publish approval:
 - Which pinned released `opencode-ai` versions passed the default CI matrix?
 - Which additional pinned released versions, if any, were tested by manual CI or
   local mock-only compatibility smoke?
-- What minimum opencode version is being declared, and why is that floor chosen?
 - Is first-release compatibility documented as an exact tested-version set, a
   docs-only open-ended range, or an intentional `engines.opencode` range?
+- If a minimum opencode version is being declared, why is that floor chosen? If
+  not, which exact tested versions are documented instead?
 - If `engines.opencode` stays absent, what wording tells users compatibility is
   documented rather than package-manager-enforced?
 - If `engines.opencode` is added, did the selected released CLIs handle
@@ -322,22 +323,26 @@ still exiting successfully.
 
 Candidate support-policy draft:
 
-- Treat `opencode-ai@1.15.13` as the current candidate minimum only because it is
-  the oldest pinned released CLI with a local full-batch mock-only pass.
-- Treat `1.16.2`, `1.17.8`, and `1.17.9` as bracket/current evidence, not a
-  support declaration by themselves.
-- Declare support only after the chosen pinned matrix passes in CI. If support is
-  documented as an open-ended range, keep mutable dist-tag checks as drift
-  detection rather than release-blocking evidence.
-- If `engines.opencode` is added, match it to the documented support floor and
-  only add it after confirming the selected released CLIs enforce incompatible
-  public tarball plugins as expected.
-- If engine semantics remain version-dependent, prefer a docs-only compatibility
-  statement for the first release instead of declaring `engines.opencode`.
+- Prefer a docs-only exact tested-version set for the first release: document the
+  pinned released `opencode-ai` versions that pass release-prep CI and do not
+  infer an open-ended minimum from the oldest passing version.
+- Use `1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9` as the current candidate set
+  because that default matrix already has a local full-batch mock-only pass.
+- Keep `engines.opencode` absent for this draft and say compatibility is
+  documented rather than package-manager-enforced.
+- Treat `1.15.13` as a candidate tested version, not a declared support floor,
+  unless a later release-prep decision intentionally switches to an open-ended
+  range.
+- If the release-prep decision switches to an `engines.opencode` range, match it
+  to the documented support floor and add it only after confirming the selected
+  released CLIs handle incompatible public tarball plugins as expected.
+- Keep mutable dist-tag checks as drift detection rather than release-blocking
+  evidence.
 
 Add `engines.opencode` only after the chosen range passes the tarball
 install/import and plugin-loading smoke checks, and only after deciding whether
-the field is advisory or enforced for that range.
+the field is advisory or enforced for that range. Under the current docs-only
+tested-version-set draft, leave the field absent.
 
 ## OAuth Token-Refresh Smoke Coverage
 

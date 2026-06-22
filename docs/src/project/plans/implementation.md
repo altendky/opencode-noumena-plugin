@@ -255,9 +255,10 @@ diagnostics rather than only hitting the outer per-version smoke timeout.
 Before first npm publish, after explicit approval to publish:
 
 - Confirm the implemented defaults still match actual `ncode` behavior.
-- Determine the minimum supported opencode version.
+- Determine the supported opencode version policy, including whether first
+  release docs list an exact tested-version set or a minimum range.
 - Decide whether to add `engines.opencode` after compatibility smoke tests prove
-  the range and opencode engine-field behavior is understood.
+  the chosen support shape and opencode engine-field behavior is understood.
 - Add CI tarball install test.
 - Verify opencode can import the installed compiled plugin entry.
 - Update README from planned wording to actual usage.
@@ -292,13 +293,14 @@ not load the incompatible `engines.opencode: ">=999.0.0"` fixture under each of
 those released CLIs. A separate local public engine-field probe on 2026-06-21
 showed the workspace development opencode CLI loading a tarball plugin even when
 it declared the impossible engine range. Release documentation now records
-pre-publish gates, a candidate compatibility support-policy draft, CI evidence
-expectations, non-publishing CI status, a compatibility decision packet checklist
-with first-release support-shape options, and mock-only token-refresh smoke
-coverage. Release documentation now also includes a first release-prep evidence
-packet checklist, a reusable evidence packet template with a first-release notes
-draft, per-version CI matrix evidence rows, support wording drafts for each
-compatibility support shape, defaults-recheck provenance fields, dedicated
+pre-publish gates, a candidate docs-only exact tested-version support-policy
+draft, CI evidence expectations, non-publishing CI status, a compatibility
+decision packet checklist, and mock-only token-refresh smoke coverage. Release
+documentation now also includes a first release-prep evidence packet checklist, a
+reusable evidence packet template with a first-release notes draft, per-version
+CI matrix evidence rows, support wording for the current tested-version-set draft
+plus fallback wording for other explicitly chosen support shapes,
+defaults-recheck provenance fields, dedicated
 actual-browser-opening and real redirect allowlist evidence fields, and a
 tag-triggered publish workflow draft without enabling publishing. A
 first-release OAuth scope decision now records browser OAuth and lazy stored OAuth

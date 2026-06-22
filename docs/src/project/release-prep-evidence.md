@@ -99,10 +99,10 @@ from the tarball.
 | Question | Release answer |
 | -------- | -------------- |
 | Decision owner/date | `N/A` |
-| Minimum supported opencode version | `Undecided` |
-| Support shape | `Undecided`: docs-only tested set, docs-only range, or `engines.opencode` range |
-| Supported or tested versions | `N/A` |
-| `engines.opencode` | `Absent` unless intentionally added |
+| Minimum supported opencode version | `N/A` for the current tested-version-set draft; `Undecided` if an open-ended range is chosen |
+| Support shape | Draft: docs-only exact tested-version set; final approval still required |
+| Supported or tested versions | Draft candidate: CI-passing versions from `1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9` |
+| `engines.opencode` | `Absent`; add only after an explicit range decision |
 | Engine behavior evidence | `N/A` |
 | Evidence basis | `N/A` |
 | Mutable dist-tags used | `No`; if yes, drift-only evidence |
@@ -110,9 +110,12 @@ from the tarball.
 | Release-notes compatibility wording | `N/A` |
 | Exact support wording chosen | `N/A` |
 
-Do not declare a support range from a single passing version. If
-`engines.opencode` remains absent, state that compatibility is documented rather
-than enforced for the release.
+Do not declare a support range from a single passing version. The current
+first-release support-policy draft is a docs-only exact tested-version set for
+pinned released `opencode-ai` versions that pass release-prep CI. This keeps
+`engines.opencode` absent and states that compatibility is documented rather than
+enforced for the release. Treat this as draft wording until the CI evidence and
+release-prep approval exist.
 
 Choose exactly one first-release support shape before publish approval:
 
@@ -132,7 +135,7 @@ Support wording must match the selected shape in README, changelog/release notes
 and the release-prep PR. Start from one of these drafts, then fill in the exact
 versions and evidence links:
 
-- Tested-version set: `This release is tested with opencode-ai <versions>. Compatibility is documented for those versions and is not enforced by package metadata; engines.opencode is absent.`
+- Tested-version set, current draft: `This release is tested with opencode-ai <versions>. Compatibility is documented for those versions and is not enforced by package metadata; engines.opencode is absent.`
 - Docs-only open-ended range: `This release supports opencode-ai >=<minimum> based on the pinned release-prep matrix. Compatibility is documented and is not enforced by package metadata; engines.opencode is absent.`
 - `engines.opencode` range: `This release declares engines.opencode "<range>" after public tarball plugin probes showed the selected released CLIs handle compatible and incompatible ranges as intended.`
 
@@ -239,8 +242,9 @@ Supported surfaces:
 
 Compatibility:
 
-- Supported opencode version policy: <fill in release decision>.
-- `engines.opencode`: <absent or intentional range>.
+- Supported opencode versions: <exact CI-passing opencode-ai versions if the docs-only tested-version-set draft is approved>.
+- Compatibility is documented for the listed versions and is not enforced by package metadata.
+- `engines.opencode`: absent unless a later explicit release-prep decision adds an intentional range.
 
 Known limitations:
 
