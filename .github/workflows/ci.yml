@@ -16,6 +16,30 @@ permissions:
   contents: read
 
 jobs:
+  docs:
+    name: Documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CI: "1"
+      NO_COLOR: "1"
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up mise
+        uses: jdx/mise-action@v2
+        with:
+          install: true
+          install_args: cargo:mdbook
+
+      - name: Build documentation
+        run: mise exec -- mdbook build docs
+
+      - name: Test documentation
+        run: mise exec -- mdbook test docs
+
   checks:
     name: Build, Test, Smoke, And Pack (${{ matrix.opencode_cli_version }})
     runs-on: ubuntu-latest

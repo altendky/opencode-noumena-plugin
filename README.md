@@ -35,12 +35,12 @@ Current local and mock-only coverage verifies:
 - Public tarball plugin loading with compatible and incompatible
   `engines.opencode` fixture ranges.
 
-Repository CI is configured to run build, typecheck, unit tests, mock smoke tests,
-dry-run packaging with package-contents assertions, and tarball install/import
-coverage on pull requests and `main` branch pushes. PR, push, and manual CI runs
-default to the current proposed pinned pre-publish `opencode-ai` matrix. The
-local `test:compat:pinned` script runs the same proposed pinned matrix for
-release-prep evidence. The manual CI dispatch accepts
+Repository CI is configured to run build, typecheck, unit tests, mdBook
+build/test, mock smoke tests, dry-run packaging with package-contents assertions,
+and tarball install/import coverage on pull requests and `main` branch pushes.
+PR, push, and manual CI runs default to the current proposed pinned pre-publish
+`opencode-ai` matrix. The local `test:compat:pinned` script runs the same
+proposed pinned matrix for release-prep evidence. The manual CI dispatch accepts
 an `opencode_cli_versions` JSON array for exploratory compatibility smoke runs
 against additional released CLI versions.
 
@@ -52,8 +52,8 @@ Open before first publish:
   public tarball plugin-loading probes show version-dependent behavior.
 - Record CI evidence for the candidate pinned matrix before turning local
   compatibility evidence into a support declaration.
-- Keep CI green for build, tests, pack dry-run/package-contents checks, and
-  tarball install/import smoke.
+- Keep CI green for build, tests, docs, pack dry-run/package-contents checks,
+  and tarball install/import smoke.
 - Verify the real Noumena redirect allowlist for explicit loopback IP callbacks.
 - Confirm the recorded first-release OAuth scope decision; hosted relay/manual
   OAuth and paste-code login remain deferred unless public plugin and Noumena
@@ -231,6 +231,8 @@ Local checks:
 mise exec -- npm run build
 mise exec -- npm run typecheck
 mise exec -- npm test
+mise exec -- mdbook build docs
+mise exec -- mdbook test docs
 mise exec -- npm run test:smoke
 mise exec -- npm run test:compat:pinned
 mise exec -- npm run test:engines

@@ -29,6 +29,7 @@ headers, raw real-service request details, or full real-service logs.
 | Build | `N/A` |
 | Typecheck | `N/A` |
 | Unit tests | `N/A` |
+| Documentation build/test | `N/A` |
 | Mock smoke test | `N/A` |
 | Engine-field smoke | `N/A` |
 | Dry-run pack and contents check | `N/A` |

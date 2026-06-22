@@ -268,8 +268,8 @@ wording to current usage/status, auth modes, mock smoke coverage, compatibility
 unknowns, limitations, and pre-publish blockers. The Phase 8 CI tarball
 install/import criterion is now prepared through a GitHub Actions workflow for
 pull requests, `main` branch pushes, and manual dispatch. It runs build,
-typecheck, unit tests, the existing local/mock-only smoke suite, dry-run
-packaging with package-contents assertions, the smoke suite's
+typecheck, unit tests, mdBook build/test, the existing local/mock-only smoke
+suite, dry-run packaging with package-contents assertions, the smoke suite's
 generated-tarball install/import checks, and a public `engines.opencode` fixture
 probe. PR, push, and manual CI runs default to
 the current proposed pinned pre-publish matrix: `opencode-ai@1.15.13`, `1.16.2`,

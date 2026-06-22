@@ -55,6 +55,7 @@ once releases begin.
   and paste-code login unless public contracts are confirmed before publish.
 - Release-prep evidence packet template with no-secrets evidence fields and a
   first-release notes draft.
+- CI documentation build/test coverage using the pinned mise mdBook tooling.
 
 ### Changed
 

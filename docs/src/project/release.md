@@ -80,6 +80,7 @@ Expected npm release checks:
 - Build compiled JavaScript.
 - Run TypeScript typecheck.
 - Run tests.
+- Build and test the mdBook documentation.
 - Run `npm pack --dry-run` or equivalent tarball packaging with package-contents
   assertions.
 - Install the generated tarball into a temporary project.
@@ -89,14 +90,17 @@ Expected npm release checks:
 The repository now includes a GitHub Actions CI workflow for pull requests,
 `main` branch pushes, and manual dispatch. It runs these checks without
 publishing, using the existing local/mock-only smoke suite for tarball
-install/import and opencode plugin loading coverage. PR, push, and manual CI
-runs default to the current proposed pinned pre-publish matrix: `1.15.13`,
-`1.16.2`, `1.17.8`, and `1.17.9`. The dry-run packaging step now asserts the
-intended package file set: `dist/`, README, changelog, licenses, and
-`package.json`, with no extra top-level files. Manual workflow dispatch accepts
-an `opencode_cli_versions` JSON array for exploratory compatibility smoke runs
-against additional released CLI versions. Local release-prep evidence can run
-the same proposed pinned matrix with `npm run test:compat:pinned`.
+install/import and opencode plugin loading coverage. A separate documentation
+job installs the pinned mise mdBook tool and runs `mdbook build docs` plus
+`mdbook test docs`, so docs breakages are covered outside the opencode
+compatibility matrix. PR, push, and manual CI runs default to the current
+proposed pinned pre-publish matrix: `1.15.13`, `1.16.2`, `1.17.8`, and
+`1.17.9`. The dry-run packaging step now asserts the intended package file set:
+`dist/`, README, changelog, licenses, and `package.json`, with no extra
+top-level files. Manual workflow dispatch accepts an `opencode_cli_versions`
+JSON array for exploratory compatibility smoke runs against additional released
+CLI versions. Local release-prep evidence can run the same proposed pinned
+matrix with `npm run test:compat:pinned`.
 
 For the first release-prep PR, include the CI run URL for the default matrix and
 summarize any local compatibility commands that were run. A local-only pass is
@@ -117,7 +121,8 @@ Expected evidence:
 - Exact pinned `opencode-ai` versions used for any additional manual-dispatch CI
   run, if it differs from the default matrix.
 - Local command summaries for build, typecheck, unit tests, mock smoke tests,
-  compatibility smoke, engine-field smoke, and dry-run packaging.
+  compatibility smoke, engine-field smoke, documentation build/test, and dry-run
+  packaging.
 - `npm pack --dry-run` package-file summary, including confirmation that
   `dist/`, README, changelog, and license files are present.
 - Tarball install/import smoke result proving opencode can load the compiled
