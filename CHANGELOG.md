@@ -59,6 +59,8 @@ once releases begin.
 - Compatibility support-shape options and release-prep evidence fields for
   choosing between a tested-version set, docs-only range, or intentional
   `engines.opencode` range before publish approval.
+- Release-prep evidence fields for actual browser-opening status and approval-only
+  real Noumena redirect allowlist verification.
 
 ### Changed
 

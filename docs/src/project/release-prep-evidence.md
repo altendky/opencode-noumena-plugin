@@ -115,6 +115,54 @@ the mock smoke suite and CI matrix are green.
 If any approved real Noumena verification is performed, record only pass/fail
 status, timestamp, client ID class, and redirect URI forms tested.
 
+## Browser Opening Evidence
+
+Use this section to avoid treating mock OAuth completion as proof that opencode
+opened the user's browser. The current smoke suite verifies the authorization URL
+and callback behavior, not the opener implementation.
+
+| Question | Release answer |
+| -------- | -------------- |
+| Public surface inspected | `N/A` |
+| Mock-only opener assertion | `N/A`: not available, added, or intentionally skipped |
+| Manual local mock check | `N/A`: optional and local-only |
+| Real Noumena browser launch | `Not run` unless explicitly approved. |
+| Release-note wording | `Actual browser opening is delegated to opencode's public OAuth flow.` |
+
+Acceptable evidence is limited to public and non-invasive surfaces:
+
+- A documented opencode CLI, config, or environment contract for redirecting or
+  observing browser-opening behavior without private internals.
+- A local-only manual check against the mock OAuth issuer, using a disposable
+  browser profile if a real browser is opened.
+- User-visible CLI output showing the authorization URL, which is already covered
+  by the mock smoke suite.
+
+Do not inspect private opencode internals to find the opener implementation. Do
+not launch a real Noumena authorization URL without explicit real-service
+approval. If no public opener assertion is added before publish, keep the
+release-note limitation above.
+
+## Redirect Allowlist Evidence
+
+Real Noumena redirect allowlist verification is separate from mock smoke
+coverage. This section should stay `Not run` unless a real-service check is
+explicitly approved before publish.
+
+| Field | Value |
+| ----- | ----- |
+| Approval reference | `N/A` |
+| Verification date/time | `N/A` |
+| Client ID class | `N/A`: production, staging, disposable, or other approved class |
+| Explicit IPv4 loopback URI | `Not run`: `http://127.0.0.1:<port>/callback` |
+| Explicit IPv6 loopback URI | `Not run`: `http://[::1]:<port>/callback` or `N/A` if IPv6 unavailable |
+| Result summary | `Not run` |
+| Release-note wording | `Browser OAuth is local/mock-verified only; real Noumena redirect allowlist behavior is unverified.` |
+
+Record only pass/fail status, timestamp, client ID class, and redirect URI forms
+tested. Do not record tokens, authorization codes, refresh tokens, API keys,
+request headers, raw real-service responses, or full logs.
+
 ## Defaults Recheck
 
 | Default | Result |

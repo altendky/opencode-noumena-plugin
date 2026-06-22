@@ -61,7 +61,8 @@ Open before first publish:
   OAuth and paste-code login remain deferred unless public plugin and Noumena
   contracts are confirmed before publish.
 - Fill the release-prep evidence packet with CI links, local command summaries,
-  package contents, compatibility policy, OAuth scope, and release notes.
+  package contents, compatibility policy, OAuth scope, actual browser-opening
+  status, redirect allowlist status, and release notes.
 - Add and review a tag-triggered publish workflow from the release documentation
   before pushing the first `v*` tag.
 - Get explicit publish approval, cut a version, tag, and publish.
@@ -191,8 +192,9 @@ field should be added only after deciding whether it is advisory or enforced for
 the supported opencode range.
 The release documentation includes the current support-policy draft, CI evidence
 checklist, release-prep evidence packet template with compatibility
-support-shape options, OAuth release-scope decision checklist, and draft
-tag-triggered publish workflow shape; no publishing workflow is enabled yet.
+support-shape options, OAuth release-scope decision checklist, browser-opening
+and redirect allowlist evidence fields, and draft tag-triggered publish workflow
+shape; no publishing workflow is enabled yet.
 
 ## Scope
 

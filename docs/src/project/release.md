@@ -131,7 +131,8 @@ Expected evidence:
   open-ended range or tested-version set, and whether `engines.opencode` remains
   absent or is intentionally added.
 - OAuth release decision summary: hosted relay/manual login, paste-code login,
-  token-refresh smoke evidence, and real Noumena redirect allowlist status.
+  token-refresh smoke evidence, actual browser-opening evidence, and real
+  Noumena redirect allowlist status.
 - Release-notes draft covering supported auth modes, known limitations, unknown
   pricing, and any first-release deferrals.
 
@@ -188,10 +189,20 @@ If this verification is not complete before publish approval, first-release
 notes must describe browser OAuth as local/mock-verified only and identify real
 Noumena redirect allowlist behavior as unverified.
 
+The evidence packet has a dedicated redirect allowlist section so the
+release-prep PR can record `Not run` explicitly instead of implying that green
+mock OAuth smoke proves a real Noumena allowlist contract.
+
 Actual browser opening behavior is delegated to opencode's public OAuth flow.
 Before publish, either document that delegation as a known limitation or add a
 local/mock-only assertion if opencode exposes a public, non-invasive way to test
 the opener behavior.
+
+Accept only public, non-invasive opener evidence: a documented opencode CLI,
+config, or environment contract; a local mock OAuth check; or user-visible CLI
+authorization URL output. Do not inspect private opencode internals to find the
+browser opener implementation, and do not launch real Noumena authorization URLs
+without explicit approval.
 
 ## Tag-Triggered Publish Workflow Draft
 
