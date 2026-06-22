@@ -93,9 +93,12 @@ publishing, using the existing local/mock-only smoke suite for tarball
 install/import and opencode plugin loading coverage. A separate documentation
 job installs the pinned mise mdBook tool and runs `mdbook build docs` plus
 `mdbook test docs`, so docs breakages are covered outside the opencode
-compatibility matrix. PR, push, and manual CI runs default to the current
-proposed pinned pre-publish matrix: `1.15.13`, `1.16.2`, `1.17.8`, and
-`1.17.9`. The dry-run packaging step now asserts the intended package file set:
+compatibility matrix. The docs job and each compatibility-matrix job write a
+no-secrets GitHub Step Summary with release-prep evidence rows, including the
+per-version mock smoke, tarball install/import, engine-field, and pack-check
+results. PR, push, and manual CI runs default to the current proposed pinned
+pre-publish matrix: `1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9`. The dry-run
+packaging step now asserts the intended package file set:
 `dist/`, README, changelog, licenses, and `package.json`, with no extra
 top-level files. Manual workflow dispatch accepts an `opencode_cli_versions`
 JSON array for exploratory compatibility smoke runs against additional released
@@ -103,7 +106,8 @@ CLI versions. Local release-prep evidence can run the same proposed pinned
 matrix with `npm run test:compat:pinned`.
 
 For the first release-prep PR, include the CI run URL for the default matrix and
-summarize any local compatibility commands that were run. A local-only pass is
+fill the per-version evidence rows from the GitHub Step Summaries, not raw logs.
+Summarize any local compatibility commands that were run. A local-only pass is
 useful evidence, but it should not replace CI evidence for declaring support.
 
 Publishing should happen only on `v*` tag pushes.

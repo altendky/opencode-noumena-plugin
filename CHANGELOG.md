@@ -64,6 +64,8 @@ once releases begin.
 - Explicit release-prep evidence row for tarball install/import smoke results.
 - Release-prep evidence rows for per-version CI matrix results, defaults recheck
   provenance, browser authorization URL output, and exact support-policy wording.
+- No-secrets GitHub Step Summary evidence rows for docs and per-version CI
+  release-prep results.
 
 ### Changed
 

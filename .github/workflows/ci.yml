@@ -35,10 +35,24 @@ jobs:
           install_args: cargo:mdbook
 
       - name: Build documentation
+        id: docs_build
         run: mise exec -- mdbook build docs
 
       - name: Test documentation
+        id: docs_test
         run: mise exec -- mdbook test docs
+
+      - name: Write documentation evidence summary
+        if: always()
+        run: |
+          {
+            echo "## Documentation Evidence"
+            echo
+            echo "| Check | Result |"
+            echo "| ----- | ------ |"
+            echo "| mdBook build | ${{ steps.docs_build.outcome }} |"
+            echo "| mdBook test | ${{ steps.docs_test.outcome }} |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   checks:
     name: Build, Test, Smoke, And Pack (${{ matrix.opencode_cli_version }})
@@ -67,31 +81,62 @@ jobs:
           cache: npm
 
       - name: Install dependencies
+        id: npm_ci
         run: npm ci
 
       - name: Install opencode CLI for smoke tests
+        id: install_opencode
         run: npm install --global "opencode-ai@${OPENCODE_CLI_VERSION}"
 
       - name: Show tool versions
+        id: tool_versions
         run: |
           node --version
           npm --version
           opencode --version
 
       - name: Build
+        id: build
         run: npm run build
 
       - name: Typecheck
+        id: typecheck
         run: npm run typecheck
 
       - name: Unit tests
+        id: unit_tests
         run: npm test
 
       - name: Mock smoke test with tarball install/import
+        id: mock_smoke
         run: npm run test:smoke
 
       - name: Engine-field public loading smoke
+        id: engine_smoke
         run: npm run test:engines
 
       - name: Dry-run pack and verify contents
+        id: pack_dry_run
         run: npm run pack:dry-run
+
+      - name: Write release-prep evidence summary
+        if: always()
+        run: |
+          {
+            echo "## Release-Prep Evidence"
+            echo
+            echo "| Field | Value |"
+            echo "| ----- | ----- |"
+            echo "| opencode-ai version | ${OPENCODE_CLI_VERSION} |"
+            echo "| npm ci | ${{ steps.npm_ci.outcome }} |"
+            echo "| opencode CLI install | ${{ steps.install_opencode.outcome }} |"
+            echo "| Tool versions | ${{ steps.tool_versions.outcome }} |"
+            echo "| Build | ${{ steps.build.outcome }} |"
+            echo "| Typecheck | ${{ steps.typecheck.outcome }} |"
+            echo "| Unit tests | ${{ steps.unit_tests.outcome }} |"
+            echo "| Mock smoke | ${{ steps.mock_smoke.outcome }} |"
+            echo "| Tarball install/import | ${{ steps.mock_smoke.outcome }}; covered by mock smoke |"
+            echo "| Engine-field probe | ${{ steps.engine_smoke.outcome }} |"
+            echo "| Dry-run pack and contents check | ${{ steps.pack_dry_run.outcome }} |"
+            echo "| Real Noumena traffic | No; local/mock-only checks |"
+          } >> "$GITHUB_STEP_SUMMARY"

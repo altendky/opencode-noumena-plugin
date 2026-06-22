@@ -23,6 +23,7 @@ headers, raw real-service request details, or full real-service logs.
 | Evidence | Result |
 | -------- | ------ |
 | Default pinned matrix CI run URL | `N/A` |
+| CI job summaries reviewed | `N/A` |
 | Default pinned matrix versions | `1.15.13`, `1.16.2`, `1.17.8`, `1.17.9` |
 | Manual-dispatch matrix run URL | `N/A` |
 | Manual-dispatch matrix versions | `N/A` |
@@ -44,10 +45,12 @@ Default pinned matrix results:
 | `1.17.8` | `N/A` | `N/A` | `N/A` | `N/A` |
 | `1.17.9` | `N/A` | `N/A` | `N/A` | `N/A` |
 
-CI evidence should link the GitHub Actions run for the release-prep PR. Manual
-dispatch evidence is optional and should list exact pinned released
+CI evidence should link the GitHub Actions run for the release-prep PR and use
+the workflow's GitHub Step Summaries for docs and per-version matrix results.
+Manual dispatch evidence is optional and should list exact pinned released
 `opencode-ai` versions if it differs from the default matrix. Fill each default
-matrix row from CI job results before using the matrix as support evidence.
+matrix row from CI job summaries before using the matrix as support evidence.
+Do not paste raw logs into the evidence packet.
 
 ## Local Evidence
 

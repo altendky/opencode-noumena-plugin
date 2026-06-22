@@ -277,6 +277,9 @@ the current proposed pinned pre-publish matrix: `opencode-ai@1.15.13`, `1.16.2`,
 additional released CLI probes repeatable without declaring support prematurely.
 A named `test:compat:pinned` script now runs the same proposed pinned matrix for
 local release-prep evidence.
+The GitHub Actions workflow now writes no-secrets Step Summary evidence for the
+docs job and for each compatibility-matrix job so the release-prep packet can be
+filled from summarized CI status rather than raw logs.
 Local compatibility smoke passed on 2026-06-21 as one full pinned batch against
 released CLI packages `opencode-ai@1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9`.
 The integrated public engine-field probe loaded the compatible fixture and did
