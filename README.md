@@ -41,13 +41,13 @@ Current local and mock-only coverage verifies:
 - Public tarball plugin loading with compatible and incompatible
   `engines.opencode` fixture ranges.
 
-Repository CI is configured to run build, typecheck, unit tests, mdBook
-build/test, mock smoke tests, dry-run packaging with package-contents assertions,
-and tarball install/import coverage on pull requests and `main` branch pushes.
-CI writes no-secrets GitHub Step Summary evidence rows for the docs job and each
-compatibility-matrix job. Workflow actions are pinned to full commit SHAs. PR,
-push, and manual CI runs default to the current proposed pinned pre-publish
-`opencode-ai` matrix. The local
+Repository CI is configured to run build, typecheck, unit tests, Markdown lint,
+mdBook build/test, mock smoke tests, dry-run packaging with package-contents
+assertions, and tarball install/import coverage on pull requests and `main`
+branch pushes. CI writes no-secrets GitHub Step Summary evidence rows for the
+docs job and each compatibility-matrix job. Workflow actions are pinned to full
+commit SHAs. PR, push, and manual CI runs default to the current proposed pinned
+pre-publish `opencode-ai` matrix. The local
 `test:compat:pinned` script runs the same proposed pinned matrix for
 release-prep evidence. The manual CI dispatch accepts an `opencode_cli_versions`
 JSON array for exploratory compatibility smoke runs against additional released
@@ -251,6 +251,7 @@ Local checks:
 mise exec -- npm run build
 mise exec -- npm run typecheck
 mise exec -- npm test
+mise exec -- markdownlint-cli2 "**/*.md"
 mise exec -- mdbook build docs
 mise exec -- mdbook test docs
 mise exec -- npm run test:smoke

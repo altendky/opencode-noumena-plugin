@@ -70,6 +70,7 @@ once releases begin.
   explicit release approval.
 - Release-prep evidence field for confirming CI workflow actions are pinned to
   immutable commit SHAs.
+- CI Markdown lint release-prep evidence using the existing pinned mise tooling.
 
 ### Changed
 

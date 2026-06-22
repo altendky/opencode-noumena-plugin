@@ -270,10 +270,10 @@ wording to current usage/status, auth modes, mock smoke coverage, compatibility
 unknowns, limitations, and pre-publish blockers. The Phase 8 CI tarball
 install/import criterion is now prepared through a GitHub Actions workflow for
 pull requests, `main` branch pushes, and manual dispatch. It runs build,
-typecheck, unit tests, mdBook build/test, the existing local/mock-only smoke
-suite, dry-run packaging with package-contents assertions, the smoke suite's
-generated-tarball install/import checks, and a public `engines.opencode` fixture
-probe. PR, push, and manual CI runs default to
+typecheck, unit tests, Markdown lint, mdBook build/test, the existing
+local/mock-only smoke suite, dry-run packaging with package-contents assertions,
+the smoke suite's generated-tarball install/import checks, and a public
+`engines.opencode` fixture probe. PR, push, and manual CI runs default to
 the current proposed pinned pre-publish matrix: `opencode-ai@1.15.13`, `1.16.2`,
 `1.17.8`, and `1.17.9`. A local mock-only compatibility smoke runner makes
 additional released CLI probes repeatable without declaring support prematurely.
@@ -281,8 +281,9 @@ A named `test:compat:pinned` script now runs the same proposed pinned matrix for
 local release-prep evidence.
 The GitHub Actions workflow now writes no-secrets Step Summary evidence for the
 docs job and for each compatibility-matrix job so the release-prep packet can be
-filled from summarized CI status rather than raw logs. The workflow actions are
-now pinned to full commit SHAs, with comments recording the source tags, so
+filled from summarized CI status rather than raw logs. The docs summary now
+records Markdown lint along with mdBook build/test status. The workflow actions
+are now pinned to full commit SHAs, with comments recording the source tags, so
 release-prep evidence does not depend on mutable action references.
 Local compatibility smoke passed on 2026-06-22 as one full pinned batch against
 released CLI packages `opencode-ai@1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9`.

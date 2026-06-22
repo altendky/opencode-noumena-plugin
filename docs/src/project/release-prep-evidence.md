@@ -29,6 +29,7 @@ headers, raw real-service request details, or full real-service logs.
 | Default pinned matrix versions | `1.15.13`, `1.16.2`, `1.17.8`, `1.17.9` |
 | Manual-dispatch matrix run URL | `N/A` |
 | Manual-dispatch matrix versions | `N/A` |
+| Markdown lint | `N/A` |
 | Build | `N/A` |
 | Typecheck | `N/A` |
 | Unit tests | `N/A` |
@@ -48,17 +49,19 @@ Default pinned matrix results:
 | `1.17.9` | `N/A` | `N/A` | `N/A` | `N/A` |
 
 CI evidence should link the GitHub Actions run for the release-prep PR and use
-the workflow's GitHub Step Summaries for docs and per-version matrix results.
-Manual dispatch evidence is optional and should list exact pinned released
-`opencode-ai` versions if it differs from the default matrix. Fill each default
-matrix row from CI job summaries before using the matrix as support evidence.
-Record whether CI actions are pinned to immutable commit SHAs, not mutable major
-version tags. Do not paste raw logs into the evidence packet.
+the workflow's GitHub Step Summaries for docs and per-version matrix results. The
+docs summary should include Markdown lint plus mdBook build/test status. Manual
+dispatch evidence is optional and should list exact pinned released `opencode-ai`
+versions if it differs from the default matrix. Fill each default matrix row from
+CI job summaries before using the matrix as support evidence. Record whether CI
+actions are pinned to immutable commit SHAs, not mutable major version tags. Do
+not paste raw logs into the evidence packet.
 
 ## Local Evidence
 
 | Command | Result | Notes |
 | ------- | ------ | ----- |
+| `mise exec -- markdownlint-cli2 "**/*.md"` | `N/A` | Documentation style only. |
 | `mise exec -- npm run build` | `N/A` | |
 | `mise exec -- npm run typecheck` | `N/A` | |
 | `mise exec -- npm test` | `N/A` | |

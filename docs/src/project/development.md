@@ -22,6 +22,7 @@ Documentation commands:
 
 ```sh
 mise install --locked
+mise exec -- markdownlint-cli2 "**/*.md"
 mise exec -- mdbook build docs
 mise exec -- mdbook test docs
 ```

@@ -89,6 +89,7 @@ Expected npm release checks:
 - Build compiled JavaScript.
 - Run TypeScript typecheck.
 - Run tests.
+- Run Markdown lint.
 - Build and test the mdBook documentation.
 - Run `npm pack --dry-run` or equivalent tarball packaging with package-contents
   assertions.
@@ -100,16 +101,17 @@ The repository now includes a GitHub Actions CI workflow for pull requests,
 `main` branch pushes, and manual dispatch. It runs these checks without
 publishing, using the existing local/mock-only smoke suite for tarball
 install/import and opencode plugin loading coverage. A separate documentation
-job installs the pinned mise mdBook tool and runs `mdbook build docs` plus
-`mdbook test docs`, so docs breakages are covered outside the opencode
-compatibility matrix. The docs job and each compatibility-matrix job write a
-no-secrets GitHub Step Summary with release-prep evidence rows, including the
-per-version mock smoke, tarball install/import, engine-field, and pack-check
-results. The workflow actions are pinned to full commit SHAs, with comments
-recording the resolved source tags, to avoid mutable action references in release
-evidence. PR, push, and manual CI runs default to the current proposed pinned
-pre-publish matrix: `1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9`. The dry-run
-packaging step now asserts the intended package file set:
+job installs the pinned mise mdBook and markdownlint tools, runs Markdown lint,
+and runs `mdbook build docs` plus `mdbook test docs`, so docs breakages are
+covered outside the opencode compatibility matrix. The docs job and each
+compatibility-matrix job write a no-secrets GitHub Step Summary with
+release-prep evidence rows, including Markdown lint, the per-version mock smoke,
+tarball install/import, engine-field, and pack-check results. The workflow
+actions are pinned to full commit SHAs, with comments recording the resolved
+source tags, to avoid mutable action references in release evidence. PR, push,
+and manual CI runs default to the current proposed pinned pre-publish matrix:
+`1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9`. The dry-run packaging step now
+asserts the intended package file set:
 `dist/`, README, changelog, licenses, and `package.json`, with no extra
 top-level files. Manual workflow dispatch accepts an `opencode_cli_versions`
 JSON array for exploratory compatibility smoke runs against additional released
@@ -140,8 +142,8 @@ Expected evidence:
 - Exact pinned `opencode-ai` versions used for any additional manual-dispatch CI
   run, if it differs from the default matrix.
 - Local command summaries for build, typecheck, unit tests, mock smoke tests,
-  compatibility smoke, engine-field smoke, documentation build/test, and dry-run
-  packaging.
+  compatibility smoke, engine-field smoke, Markdown lint, documentation
+  build/test, and dry-run packaging.
 - `npm pack --dry-run` package-file summary, including confirmation that
   `dist/`, README, changelog, and license files are present.
 - Tarball install/import smoke result proving opencode can load the compiled

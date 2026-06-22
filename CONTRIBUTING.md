@@ -28,6 +28,7 @@ npm run pack:dry-run
 Documentation checks:
 
 ```sh
+mise exec -- markdownlint-cli2 "**/*.md"
 mise exec -- mdbook build docs
 mise exec -- mdbook test docs
 ```
