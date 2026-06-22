@@ -246,7 +246,9 @@ real browser OAuth method through the public CLI and verifies the authorize and
 token-exchange request shapes without real Noumena traffic. The same local/mock
 fixture now verifies expired stored OAuth refresh, refreshed bearer model
 headers, and refreshed public OAuth persistence through the public SDK auth
-client without real Noumena traffic.
+client without real Noumena traffic. Local opencode route calls inside the mock
+smoke suite are timeout-bounded so compatibility stalls fail with phase-specific
+diagnostics rather than only hitting the outer per-version smoke timeout.
 
 ## Phase 8: Publish Readiness
 
@@ -282,7 +284,7 @@ docs job and for each compatibility-matrix job so the release-prep packet can be
 filled from summarized CI status rather than raw logs. The workflow actions are
 now pinned to full commit SHAs, with comments recording the source tags, so
 release-prep evidence does not depend on mutable action references.
-Local compatibility smoke passed on 2026-06-21 as one full pinned batch against
+Local compatibility smoke passed on 2026-06-22 as one full pinned batch against
 released CLI packages `opencode-ai@1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9`.
 The integrated public engine-field probe loaded the compatible fixture and did
 not load the incompatible `engines.opencode: ">=999.0.0"` fixture under each of

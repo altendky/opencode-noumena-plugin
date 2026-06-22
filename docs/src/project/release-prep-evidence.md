@@ -69,7 +69,10 @@ version tags. Do not paste raw logs into the evidence packet.
 | `mise exec -- mdbook build docs && mise exec -- mdbook test docs` | `N/A` | Documentation only. |
 
 Use isolated temporary roots for smoke and compatibility runs, for example under
-`${TMPDIR:-/tmp}/agents/`. Summarize the result and artifact policy only.
+`${TMPDIR:-/tmp}/agents/`. Summarize the result and artifact policy only. The
+mock smoke suite bounds local opencode HTTP route calls; if compatibility smoke
+fails, record the phase-specific timeout summary and preserve failed-version
+artifacts for diagnosis without pasting raw logs.
 
 ## Package Contents
 

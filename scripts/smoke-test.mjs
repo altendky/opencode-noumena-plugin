@@ -37,6 +37,7 @@ const oauthAutoRefreshToken = "opencode-noumena-smoke-oauth-auto-refresh";
 const oauthCodeAccessToken = "opencode-noumena-smoke-oauth-code-access";
 const oauthCodeRefreshToken = "opencode-noumena-smoke-oauth-code-refresh";
 const smokeBaseURL = "https://phase0-smoke.example.invalid/v1";
+const smokeHttpTimeout = 20_000;
 
 function stripAnsi(value) {
   return value.replace(/\u001B\[[0-9;]*m/g, "");
@@ -85,6 +86,30 @@ async function withTimeout(promise, timeout, message) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function fetchText(description, input, init = {}) {
+  const signal = AbortSignal.timeout(smokeHttpTimeout);
+
+  try {
+    const response = await fetch(input, { ...init, signal });
+    return { response, text: await response.text() };
+  } catch (error) {
+    const detail = error instanceof Error && error.message ? `: ${error.message}` : "";
+    if (signal.aborted) {
+      throw new Error(
+        `Timed out waiting for ${description} after ${smokeHttpTimeout}ms${detail}`,
+        { cause: error },
+      );
+    }
+
+    throw new Error(`Failed ${description}${detail}`, { cause: error });
+  }
+}
+
+async function fetchJson(description, input, init = {}) {
+  const { response, text } = await fetchText(description, input, init);
+  return { json: text ? JSON.parse(text) : undefined, response };
 }
 
 function hasProcessExited(proc) {
@@ -991,9 +1016,11 @@ async function opencodeAuthLoginRealOAuthBrowser(
     const match = output.match(authorizationURLPattern);
     if (!match) return;
 
-    authorizationFetch = fetch(match[1], { redirect: "follow" })
-      .then(async (response) => ({
-        body: await response.text(),
+    authorizationFetch = fetchText("mock OAuth browser redirect", match[1], {
+      redirect: "follow",
+    })
+      .then(({ response, text }) => ({
+        body: text,
         status: response.status,
       }))
       .catch((error) => ({ error }));
@@ -1067,21 +1094,28 @@ async function opencodeAuthStoreApiKey(
     configContent,
     extraEnv,
     async ({ serverURL, getOutput }) => {
-      const authResponse = await fetch(`${serverURL}/provider/auth`);
-      const authMethods = await authResponse.json();
+      const { json: authMethods, response: authResponse } = await fetchJson(
+        "provider auth methods",
+        `${serverURL}/provider/auth`,
+      );
       assert(
         authResponse.status === 200,
         `Expected provider auth methods to load, got ${authResponse.status}`,
       );
 
-      const setResponse = await fetch(`${serverURL}/auth/noumena`, {
-        method: "PUT",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ type: "api", key: apiKeyAuthSmokeKey }),
-      });
-      const setBody = await setResponse.text();
-      const providerResponse = await fetch(`${serverURL}/provider`);
-      const providers = await providerResponse.json();
+      const { response: setResponse, text: setBody } = await fetchText(
+        "stored API-key auth persistence",
+        `${serverURL}/auth/noumena`,
+        {
+          method: "PUT",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ type: "api", key: apiKeyAuthSmokeKey }),
+        },
+      );
+      const { json: providers, response: providerResponse } = await fetchJson(
+        "provider list",
+        `${serverURL}/provider`,
+      );
 
       return {
         authMethods,
@@ -1603,12 +1637,15 @@ async function opencodeStoredAuthModelHeaders(sessionRoot, name, configContent) 
       mockConfig,
       {},
       async ({ serverURL, getOutput }) => {
-        const setResponse = await fetch(`${serverURL}/auth/noumena`, {
-          method: "PUT",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ type: "api", key: apiKeyAuthSmokeKey }),
-        });
-        const setBody = await setResponse.text();
+        const { response: setResponse, text: setBody } = await fetchText(
+          "stored API-key auth setup",
+          `${serverURL}/auth/noumena`,
+          {
+            method: "PUT",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ type: "api", key: apiKeyAuthSmokeKey }),
+          },
+        );
         if (setResponse.status !== 200 || setBody !== "true") {
           return {
             createStatus: undefined,
@@ -1621,12 +1658,15 @@ async function opencodeStoredAuthModelHeaders(sessionRoot, name, configContent) 
           };
         }
 
-        const createResponse = await fetch(`${serverURL}/session`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({}),
-        });
-        const createBody = await createResponse.text();
+        const { response: createResponse, text: createBody } = await fetchText(
+          "stored API-key session creation",
+          `${serverURL}/session`,
+          {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({}),
+          },
+        );
         const session = createBody ? JSON.parse(createBody) : undefined;
         if (createResponse.status !== 200 || !session?.id) {
           return {
@@ -1641,18 +1681,21 @@ async function opencodeStoredAuthModelHeaders(sessionRoot, name, configContent) 
           };
         }
 
-        const promptResponse = await fetch(`${serverURL}/session/${session.id}/prompt_async`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            model: {
-              modelID: "kimi-2.7-coder",
-              providerID: "noumena",
-            },
-            parts: [{ type: "text", text: "Noumena auth smoke test." }],
-          }),
-        });
-        const promptBody = await promptResponse.text();
+        const { response: promptResponse, text: promptBody } = await fetchText(
+          "stored API-key prompt admission",
+          `${serverURL}/session/${session.id}/prompt_async`,
+          {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              model: {
+                modelID: "kimi-2.7-coder",
+                providerID: "noumena",
+              },
+              parts: [{ type: "text", text: "Noumena auth smoke test." }],
+            }),
+          },
+        );
         if (promptResponse.status !== 204) {
           return {
             createBody,
@@ -1729,12 +1772,15 @@ async function opencodeEnvAuthModelHeaders(sessionRoot, name, configContent) {
       mockConfig,
       { NOUMENA_API_KEY: envApiKeyAuthSmokeKey },
       async ({ serverURL, getOutput }) => {
-        const createResponse = await fetch(`${serverURL}/session`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({}),
-        });
-        const createBody = await createResponse.text();
+        const { response: createResponse, text: createBody } = await fetchText(
+          "env API-key session creation",
+          `${serverURL}/session`,
+          {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({}),
+          },
+        );
         const session = createBody ? JSON.parse(createBody) : undefined;
         if (createResponse.status !== 200 || !session?.id) {
           return {
@@ -1748,18 +1794,21 @@ async function opencodeEnvAuthModelHeaders(sessionRoot, name, configContent) {
           };
         }
 
-        const promptResponse = await fetch(`${serverURL}/session/${session.id}/prompt_async`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            model: {
-              modelID: "kimi-2.7-coder",
-              providerID: "noumena",
-            },
-            parts: [{ type: "text", text: "Noumena env auth smoke test." }],
-          }),
-        });
-        const promptBody = await promptResponse.text();
+        const { response: promptResponse, text: promptBody } = await fetchText(
+          "env API-key prompt admission",
+          `${serverURL}/session/${session.id}/prompt_async`,
+          {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              model: {
+                modelID: "kimi-2.7-coder",
+                providerID: "noumena",
+              },
+              parts: [{ type: "text", text: "Noumena env auth smoke test." }],
+            }),
+          },
+        );
         if (promptResponse.status !== 204) {
           return {
             createBody,
@@ -1825,18 +1874,21 @@ async function opencodeOAuthRefreshModelHeaders(
         NOUMENA_OAUTH_CLIENT_ID: oauthBrowserClientID,
       },
       async ({ serverURL, getOutput }) => {
-        const setResponse = await fetch(`${serverURL}/auth/noumena`, {
-          method: "PUT",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            type: "oauth",
-            access: oauthRefreshExpiredAccessToken,
-            accountId: "stored-refresh-account",
-            refresh: oauthRefreshStoredRefreshToken,
-            expires: Date.now() - 60_000,
-          }),
-        });
-        const setBody = await setResponse.text();
+        const { response: setResponse, text: setBody } = await fetchText(
+          "expired OAuth auth setup",
+          `${serverURL}/auth/noumena`,
+          {
+            method: "PUT",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              type: "oauth",
+              access: oauthRefreshExpiredAccessToken,
+              accountId: "stored-refresh-account",
+              refresh: oauthRefreshStoredRefreshToken,
+              expires: Date.now() - 60_000,
+            }),
+          },
+        );
         if (setResponse.status !== 200 || setBody !== "true") {
           return {
             authSet: await readJsonFileIfPresent(instrumentation.authSetMarkerPath),
@@ -1851,12 +1903,15 @@ async function opencodeOAuthRefreshModelHeaders(
           };
         }
 
-        const createResponse = await fetch(`${serverURL}/session`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({}),
-        });
-        const createBody = await createResponse.text();
+        const { response: createResponse, text: createBody } = await fetchText(
+          "OAuth refresh session creation",
+          `${serverURL}/session`,
+          {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({}),
+          },
+        );
         const session = createBody ? JSON.parse(createBody) : undefined;
         if (createResponse.status !== 200 || !session?.id) {
           return {
@@ -1873,18 +1928,21 @@ async function opencodeOAuthRefreshModelHeaders(
           };
         }
 
-        const promptResponse = await fetch(`${serverURL}/session/${session.id}/prompt_async`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            model: {
-              modelID: "kimi-2.7-coder",
-              providerID: "noumena",
-            },
-            parts: [{ type: "text", text: "Noumena OAuth refresh smoke test." }],
-          }),
-        });
-        const promptBody = await promptResponse.text();
+        const { response: promptResponse, text: promptBody } = await fetchText(
+          "OAuth refresh prompt admission",
+          `${serverURL}/session/${session.id}/prompt_async`,
+          {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              model: {
+                modelID: "kimi-2.7-coder",
+                providerID: "noumena",
+              },
+              parts: [{ type: "text", text: "Noumena OAuth refresh smoke test." }],
+            }),
+          },
+        );
         if (promptResponse.status !== 204) {
           return {
             authSet: await readJsonFileIfPresent(instrumentation.authSetMarkerPath),
@@ -1938,8 +1996,10 @@ async function opencodeOAuthCodeAuthorizeCallback(
     configContent,
     {},
     async ({ serverURL, getOutput }) => {
-      const authMethodsResponse = await fetch(`${serverURL}/provider/auth`);
-      const authMethods = await authMethodsResponse.json();
+      const { json: authMethods, response: authMethodsResponse } = await fetchJson(
+        "OAuth code auth methods",
+        `${serverURL}/provider/auth`,
+      );
       const methods = authMethods.noumena ?? [];
       const methodIndex = methods.findIndex(
         (method) => method.type === "oauth" && method.label === oauthCodeMethodLabel,
@@ -1957,7 +2017,8 @@ async function opencodeOAuthCodeAuthorizeCallback(
         };
       }
 
-      const authorizeResponse = await fetch(
+      const { response: authorizeResponse, text: authorizeBody } = await fetchText(
+        "OAuth code authorization",
         `${serverURL}/provider/noumena/oauth/authorize`,
         {
           method: "POST",
@@ -1965,7 +2026,6 @@ async function opencodeOAuthCodeAuthorizeCallback(
           body: JSON.stringify({ method: methodIndex }),
         },
       );
-      const authorizeBody = await authorizeResponse.text();
       const authorization = authorizeBody ? JSON.parse(authorizeBody) : undefined;
       if (authorizeResponse.status !== 200) {
         return {
@@ -1980,7 +2040,8 @@ async function opencodeOAuthCodeAuthorizeCallback(
         };
       }
 
-      const callbackResponse = await fetch(
+      const { response: callbackResponse, text: callbackBody } = await fetchText(
+        "OAuth code callback",
         `${serverURL}/provider/noumena/oauth/callback`,
         {
           method: "POST",
@@ -1991,7 +2052,6 @@ async function opencodeOAuthCodeAuthorizeCallback(
           }),
         },
       );
-      const callbackBody = await callbackResponse.text();
 
       return {
         auth: await readJsonFileIfPresent(authFilePath(sessionRoot, name)),

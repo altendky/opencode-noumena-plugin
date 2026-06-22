@@ -136,9 +136,12 @@ Reasoning:
   ordering are all opencode-version-sensitive.
 - The configured CI matrix is useful release-readiness evidence when it passes,
   but it does not by itself choose a minimum supported range.
-- Local mock-only compatibility smoke passed on 2026-06-21 against pinned
+- Local mock-only compatibility smoke passed on 2026-06-22 against pinned
   released packages `opencode-ai@1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9`, but
   that evidence still needs to be turned into an intentional support policy.
+- Local mock smoke route calls are timeout-bounded so future compatibility stalls
+  should identify the affected public opencode route phase before the outer
+  per-version timeout expires.
 - A local compatibility runner and manual CI matrix can test additional released
   versions without sending Noumena traffic.
 - Public tarball plugin fixture probes on 2026-06-21 showed version-dependent

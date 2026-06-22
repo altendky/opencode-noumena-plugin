@@ -36,6 +36,8 @@ Current local and mock-only coverage verifies:
 - Browser OAuth against a local mock authorize/token endpoint.
 - Expired stored OAuth token refresh against a local mock token endpoint.
 - Public external-plugin OAuth method discovery and callback persistence.
+- Bounded local opencode route calls in smoke tests so route stalls fail with
+  phase-specific timeout diagnostics.
 - Public tarball plugin loading with compatible and incompatible
   `engines.opencode` fixture ranges.
 
@@ -162,7 +164,7 @@ pre-publish `opencode-ai` matrix by default, but that configured matrix is not
 yet a supported-version range.
 
 Mock-only compatibility smoke passed locally as one full pinned batch on
-2026-06-21 against these released CLI packages:
+2026-06-22 against these released CLI packages:
 
 - `opencode-ai@1.15.13`
 - `opencode-ai@1.16.2`
@@ -196,7 +198,9 @@ exploratory drift checks, but support decisions should be based on pinned
 released versions. Slow compatibility runs can raise the per-version smoke
 timeout with `OPENCODE_NOUMENA_COMPAT_SMOKE_TIMEOUT_MS`. The compatibility
 runner preserves failed-version artifacts for debugging and removes successful
-per-version artifacts to keep local temp usage bounded.
+per-version artifacts to keep local temp usage bounded. The mock smoke suite
+also bounds local opencode HTTP route calls so a stalled local route reports the
+affected phase instead of only consuming the outer compatibility timeout.
 
 Before publish, compatibility smoke tests should prove the supported opencode
 range, the package should document that range here, and any `engines.opencode`

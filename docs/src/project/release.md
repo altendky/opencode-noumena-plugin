@@ -300,9 +300,11 @@ compatibility runs can raise the per-version smoke timeout with
 runs the public `engines.opencode` fixture probe under each installed CLI. It
 builds the plugin once per invocation, then removes successful per-version CLI,
 home, smoke, and engine artifacts while preserving failed-version artifacts for
-debugging.
+debugging. The mock smoke suite bounds local opencode route calls so route stalls
+fail with phase-specific timeout messages before the outer per-version smoke
+timeout is exhausted.
 
-Current local evidence from 2026-06-21: the mock-only compatibility runner passed
+Current local evidence from 2026-06-22: the mock-only compatibility runner passed
 as one full pinned batch against `opencode-ai@1.15.13`, `1.16.2`, `1.17.8`, and
 `1.17.9` without Noumena traffic. Treat this as useful evidence, not a support
 declaration, until the matrix passes in CI and an intentional support policy is

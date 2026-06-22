@@ -93,3 +93,7 @@ once releases begin.
   released CLI engine-field probes.
 - Pinned GitHub Actions workflow action references to full commit SHAs while
   retaining source-tag comments for reviewability.
+- Bounded local HTTP route calls in the mock smoke suite so compatibility smoke
+  stalls report phase-specific timeout diagnostics.
+- Refreshed local full-batch mock-only compatibility evidence for the proposed
+  pinned `opencode-ai` matrix.
