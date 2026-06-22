@@ -41,6 +41,7 @@ local artifacts only; link summarized CI runs or Step Summaries instead.
 | Default pinned matrix CI run URL | `<link>` |
 | Workflow action refs pinned to full SHAs | `Yes` / `No` |
 | Documentation job summary reviewed | `Yes` / `No` |
+| Documentation release-audit row present | `Yes` / `No` |
 | Compatibility matrix summaries reviewed | `Yes` / `No` |
 | Manual-dispatch matrix run URL | `<link>` or `N/A` |
 
@@ -133,6 +134,7 @@ Defaults recheck provenance: On YYYY-MM-DD, defaults were rechecked against <pub
 | Default pinned matrix CI run URL | `N/A` |
 | CI job summaries reviewed | `N/A` |
 | Workflow action refs pinned to SHAs | `N/A` |
+| Documentation release-audit row present | `N/A` |
 | Default pinned matrix versions | `1.15.13`, `1.16.2`, `1.17.8`, `1.17.9` |
 | Manual-dispatch matrix run URL | `N/A` |
 | Manual-dispatch matrix versions | `N/A` |
@@ -161,8 +163,9 @@ docs summary should include Markdown lint plus mdBook build/test status. Manual
 dispatch evidence is optional and should list exact pinned released `opencode-ai`
 versions if it differs from the default matrix. Fill each default matrix row from
 CI job summaries before using the matrix as support evidence. Record whether CI
-actions are pinned to immutable commit SHAs, not mutable major version tags. Do
-not paste raw logs into the evidence packet.
+actions are pinned to immutable commit SHAs, not mutable major version tags, and
+whether the documentation Step Summary still exposes the release-readiness audit
+row. Do not paste raw logs into the evidence packet.
 
 ## Local Evidence
 
@@ -176,7 +179,7 @@ not paste raw logs into the evidence packet.
 | `mise exec -- npm run test:compat:pinned` | `N/A` | Use exact pinned versions only. |
 | `mise exec -- npm run test:engines` | `N/A` | Public engine-field probe only. |
 | `mise exec -- npm run pack:dry-run` | `N/A` | Run after build; do not run in parallel with build. |
-| `mise exec -- npm run release:audit` | `N/A` | Local-only audit for `private: true`, absent `engines.opencode`, evidence docs, and disabled publishing. |
+| `mise exec -- npm run release:audit` | `N/A` | Local-only audit for `private: true`, absent `engines.opencode`, evidence docs, full-SHA workflow action pins, the CI release-audit evidence row, and disabled publishing. |
 | `mise exec -- mdbook build docs && mise exec -- mdbook test docs` | `N/A` | Documentation only. |
 
 Use isolated temporary roots for smoke and compatibility runs, for example under

@@ -131,6 +131,70 @@ function stripYamlComments(text) {
     .join("\n");
 }
 
+function unquoteYamlScalar(value) {
+  const trimmed = value.trim().replace(/\s+#.*$/u, "");
+  const first = trimmed.at(0);
+  const last = trimmed.at(-1);
+
+  if ((first === '"' || first === "'") && first === last) {
+    return trimmed.slice(1, -1);
+  }
+
+  return trimmed;
+}
+
+function leadingSpaces(line) {
+  return line.match(/^ */u)[0].length;
+}
+
+function startsBlockScalar(line) {
+  return /^\s*[^#\n]+:\s*[|>][+-]?\s*(?:#.*)?$/u.test(line);
+}
+
+function findWorkflowUses(workflow) {
+  const uses = [];
+  let blockScalarIndent;
+
+  workflow.split("\n").forEach((line, index) => {
+    if (blockScalarIndent !== undefined) {
+      if (line.trim() === "" || leadingSpaces(line) > blockScalarIndent) {
+        return;
+      }
+
+      blockScalarIndent = undefined;
+    }
+
+    if (startsBlockScalar(line)) {
+      blockScalarIndent = leadingSpaces(line);
+      return;
+    }
+
+    const match = line.match(/^\s*uses\s*:\s*(?<value>.+)$/u);
+    if (match) {
+      uses.push({
+        line: index + 1,
+        value: unquoteYamlScalar(match.groups.value),
+      });
+    }
+  });
+
+  return uses;
+}
+
+function isLocalWorkflowUse(value) {
+  return value.startsWith("./") || value.startsWith("../");
+}
+
+function isPinnedActionUse(value) {
+  const atIndex = value.lastIndexOf("@");
+
+  if (atIndex === -1) {
+    return false;
+  }
+
+  return /^[0-9a-f]{40}$/iu.test(value.slice(atIndex + 1));
+}
+
 async function auditWorkflows() {
   const workflowsRoot = path.join(repoRoot, ".github", "workflows");
   const entries = await readdir(workflowsRoot, { withFileTypes: true });
@@ -167,13 +231,15 @@ async function auditWorkflows() {
     },
     {
       label: "OIDC publish permission",
-      pattern: /^\s*id-token\s*:\s*write\s*$/imu,
+      pattern: /^\s*id-token\s*:\s*['"]?write['"]?\s*(?:#.*)?$/imu,
     },
     {
       label: "tag trigger",
       pattern: /^\s*tags\s*:/imu,
     },
   ];
+
+  let externalActionUses = 0;
 
   for (const workflowFile of workflowFiles) {
     if (/publish/iu.test(path.basename(workflowFile))) {
@@ -184,6 +250,22 @@ async function auditWorkflows() {
     }
 
     const workflow = stripYamlComments(await readRepoText(workflowFile));
+
+    for (const use of findWorkflowUses(workflow)) {
+      if (isLocalWorkflowUse(use.value)) {
+        continue;
+      }
+
+      externalActionUses += 1;
+
+      if (!isPinnedActionUse(use.value)) {
+        recordFailure(
+          "workflow action pin",
+          `${workflowFile}:${use.line} uses ${use.value}; external actions must be pinned to full commit SHAs`,
+        );
+      }
+    }
+
     for (const signal of forbiddenWorkflowSignals) {
       if (signal.pattern.test(workflow)) {
         recordFailure(
@@ -193,6 +275,33 @@ async function auditWorkflows() {
       }
     }
   }
+
+  const ciWorkflow = stripYamlComments(
+    await readRepoText(".github/workflows/ci.yml"),
+  );
+  assertTextIncludes(
+    ciWorkflow,
+    "id: release_audit",
+    "CI release audit step",
+    "CI has a named release-readiness audit step",
+  );
+  assertTextIncludes(
+    ciWorkflow,
+    'echo "| Release-readiness audit | ${{ steps.release_audit.outcome }} |"',
+    "CI release audit evidence row",
+    "docs Step Summary exposes release-readiness audit status",
+  );
+  assertTextIncludes(
+    ciWorkflow,
+    '$GITHUB_STEP_SUMMARY',
+    "CI step summary target",
+    "CI writes release evidence into GitHub Step Summary",
+  );
+
+  recordPass(
+    "workflow action pins",
+    `checked ${externalActionUses} external action use(s) for full-SHA pins`,
+  );
 
   recordPass(
     "workflow audit",

@@ -83,6 +83,8 @@ once releases begin.
 - Local release-readiness audit for preserving `private: true`, keeping
   `engines.opencode` absent, requiring evidence-skeleton docs, and detecting
   publish-enabling workflow signals before explicit publish approval.
+- Local release-readiness audit checks for full-SHA workflow action pins and the
+  CI release-audit Step Summary evidence row.
 
 ### Changed
 

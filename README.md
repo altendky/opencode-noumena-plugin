@@ -271,11 +271,13 @@ mise exec -- npm run pack:dry-run
 
 The release audit is local-only and checks that release blockers remain explicit:
 `private: true` is still present, `engines.opencode` is absent, release-prep docs
-mention the evidence skeleton, and no publish workflow is enabled. The smoke
-suite uses temporary opencode config/auth storage, local mock OAuth and model
-endpoints, and redacted output. It must not send real Noumena traffic or print
-tokens/API keys. The pack dry run verifies that the npm package contains only
-`dist/`, README, changelog, license files, and `package.json`.
+mention the evidence skeleton, workflow action references stay pinned to full
+commit SHAs, CI still exposes the release-audit evidence row, and no publish
+workflow is enabled. The smoke suite uses temporary opencode config/auth storage,
+local mock OAuth and model endpoints, and redacted output. It must not send real
+Noumena traffic or print tokens/API keys. The pack dry run verifies that the npm
+package contains only `dist/`, README, changelog, license files, and
+`package.json`.
 
 ## Project Documentation
 
