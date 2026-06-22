@@ -72,15 +72,34 @@ Record the `npm pack --dry-run` package-file summary, not the full npm output.
 
 | Question | Release answer |
 | -------- | -------------- |
+| Decision owner/date | `N/A` |
 | Minimum supported opencode version | `Undecided` |
-| Support shape | `Undecided`: open-ended range or tested-version set |
+| Support shape | `Undecided`: docs-only tested set, docs-only range, or `engines.opencode` range |
+| Supported or tested versions | `N/A` |
 | `engines.opencode` | `Absent` unless intentionally added |
+| Engine behavior evidence | `N/A` |
 | Evidence basis | `N/A` |
 | Mutable dist-tags used | `No`; if yes, drift-only evidence |
+| README compatibility wording updated | `No` |
+| Release-notes compatibility wording | `N/A` |
 
 Do not declare a support range from a single passing version. If
 `engines.opencode` remains absent, state that compatibility is documented rather
 than enforced for the release.
+
+Choose exactly one first-release support shape before publish approval:
+
+- Docs-only tested-version set: list exact released `opencode-ai` versions that
+  passed the release-prep CI matrix and keep `engines.opencode` absent.
+- Docs-only open-ended range: declare a minimum released `opencode-ai` version
+  only after CI evidence brackets the chosen floor and current release; keep
+  mutable dist-tags as drift checks only.
+- `engines.opencode` range: add the package field only if the selected released
+  CLIs consistently handle compatible and incompatible public tarball plugins in
+  the intended advisory or enforced way.
+
+If none of these support shapes is chosen, the release remains blocked even when
+the mock smoke suite and CI matrix are green.
 
 ## OAuth Scope Decision
 

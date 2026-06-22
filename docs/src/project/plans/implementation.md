@@ -285,7 +285,8 @@ those released CLIs. A separate local public engine-field probe on 2026-06-21
 showed the workspace development opencode CLI loading a tarball plugin even when
 it declared the impossible engine range. Release documentation now records
 pre-publish gates, a candidate compatibility support-policy draft, CI evidence
-expectations, non-publishing CI status, and mock-only token-refresh smoke
+expectations, non-publishing CI status, a compatibility decision packet checklist
+with first-release support-shape options, and mock-only token-refresh smoke
 coverage. Release documentation now also includes a first release-prep evidence
 packet checklist, a reusable evidence packet template with a first-release notes
 draft, and a tag-triggered publish workflow draft without enabling publishing. A

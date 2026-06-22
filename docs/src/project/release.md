@@ -225,6 +225,23 @@ This repository intentionally has no tag-triggered publishing workflow yet.
 
 Do not declare a supported opencode range from a single passing CLI version.
 
+The first release-prep PR should include a compatibility decision packet that
+answers these questions before publish approval:
+
+- Which pinned released `opencode-ai` versions passed the default CI matrix?
+- Which additional pinned released versions, if any, were tested by manual CI or
+  local mock-only compatibility smoke?
+- What minimum opencode version is being declared, and why is that floor chosen?
+- Is first-release compatibility documented as an exact tested-version set, a
+  docs-only open-ended range, or an intentional `engines.opencode` range?
+- If `engines.opencode` stays absent, what wording tells users compatibility is
+  documented rather than package-manager-enforced?
+- If `engines.opencode` is added, did the selected released CLIs handle
+  compatible and incompatible public tarball plugins in the intended advisory or
+  enforced way?
+- Does the README and release-notes draft use the same support wording as the
+  evidence packet?
+
 Before adding `engines.opencode`, run mock-only compatibility smoke checks
 against pinned released `opencode-ai` versions that bracket the candidate
 minimum and current release. Local probes can use:

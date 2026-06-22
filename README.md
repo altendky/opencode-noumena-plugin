@@ -52,6 +52,8 @@ Open before first publish:
   public tarball plugin-loading probes show version-dependent behavior.
 - Record CI evidence for the candidate pinned matrix before turning local
   compatibility evidence into a support declaration.
+- Choose a first-release compatibility support shape: exact tested-version set,
+  docs-only open-ended range, or intentional `engines.opencode` range.
 - Keep CI green for build, tests, docs, pack dry-run/package-contents checks,
   and tarball install/import smoke.
 - Verify the real Noumena redirect allowlist for explicit loopback IP callbacks.
@@ -188,9 +190,9 @@ range, the package should document that range here, and any `engines.opencode`
 field should be added only after deciding whether it is advisory or enforced for
 the supported opencode range.
 The release documentation includes the current support-policy draft, CI evidence
-checklist, release-prep evidence packet template, OAuth release-scope decision
-checklist, and draft tag-triggered publish workflow shape; no publishing
-workflow is enabled yet.
+checklist, release-prep evidence packet template with compatibility
+support-shape options, OAuth release-scope decision checklist, and draft
+tag-triggered publish workflow shape; no publishing workflow is enabled yet.
 
 ## Scope
 

@@ -56,6 +56,9 @@ once releases begin.
 - Release-prep evidence packet template with no-secrets evidence fields and a
   first-release notes draft.
 - CI documentation build/test coverage using the pinned mise mdBook tooling.
+- Compatibility support-shape options and release-prep evidence fields for
+  choosing between a tested-version set, docs-only range, or intentional
+  `engines.opencode` range before publish approval.
 
 ### Changed
 
