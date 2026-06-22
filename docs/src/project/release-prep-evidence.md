@@ -31,6 +31,7 @@ headers, raw real-service request details, or full real-service logs.
 | Unit tests | `N/A` |
 | Documentation build/test | `N/A` |
 | Mock smoke test | `N/A` |
+| Tarball install/import smoke | `N/A` |
 | Engine-field smoke | `N/A` |
 | Dry-run pack and contents check | `N/A` |
 
@@ -45,7 +46,7 @@ dispatch evidence is optional and should list exact pinned released
 | `mise exec -- npm run build` | `N/A` | |
 | `mise exec -- npm run typecheck` | `N/A` | |
 | `mise exec -- npm test` | `N/A` | |
-| `mise exec -- npm run test:smoke` | `N/A` | Use only local mock endpoints. |
+| `mise exec -- npm run test:smoke` | `N/A` | Use only local mock endpoints; includes tarball install/import. |
 | `mise exec -- npm run test:compat:pinned` | `N/A` | Use exact pinned versions only. |
 | `mise exec -- npm run test:engines` | `N/A` | Public engine-field probe only. |
 | `mise exec -- npm run pack:dry-run` | `N/A` | Run after build; do not run in parallel with build. |
@@ -67,6 +68,9 @@ Use isolated temporary roots for smoke and compatibility runs, for example under
 | No extra top-level files | `N/A` |
 
 Record the `npm pack --dry-run` package-file summary, not the full npm output.
+Tarball install/import evidence should come from the mock smoke suite or CI step
+and should confirm the installed package resolves and imports `dist/index.js`
+from the tarball.
 
 ## Compatibility Decision
 

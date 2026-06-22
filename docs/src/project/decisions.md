@@ -143,7 +143,8 @@ Reasoning:
   versions without sending Noumena traffic.
 - Public tarball plugin fixture probes on 2026-06-21 showed version-dependent
   `engines.opencode` behavior: the workspace development opencode CLI ignored an
-  impossible range, while `opencode-ai@1.17.8` did not load that incompatible
+  impossible range, while released `opencode-ai@1.15.13`, `1.16.2`, `1.17.8`,
+  and `1.17.9` loaded the compatible fixture but did not load the incompatible
   fixture.
 
 Tradeoff:

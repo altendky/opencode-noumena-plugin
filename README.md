@@ -56,7 +56,9 @@ Open before first publish:
   docs-only open-ended range, or intentional `engines.opencode` range.
 - Keep CI green for build, tests, docs, pack dry-run/package-contents checks,
   and tarball install/import smoke.
-- Verify the real Noumena redirect allowlist for explicit loopback IP callbacks.
+- Verify the real Noumena redirect allowlist for explicit loopback IP callbacks
+  with explicit approval, or document browser OAuth as local/mock-verified and
+  real redirect allowlist behavior as unverified.
 - Confirm the recorded first-release OAuth scope decision; hosted relay/manual
   OAuth and paste-code login remain deferred unless public plugin and Noumena
   contracts are confirmed before publish.

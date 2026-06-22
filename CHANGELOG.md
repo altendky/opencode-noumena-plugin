@@ -61,6 +61,7 @@ once releases begin.
   `engines.opencode` range before publish approval.
 - Release-prep evidence fields for actual browser-opening status and approval-only
   real Noumena redirect allowlist verification.
+- Explicit release-prep evidence row for tarball install/import smoke results.
 
 ### Changed
 
@@ -77,3 +78,8 @@ once releases begin.
 - Updated release-readiness docs now that token-refresh smoke coverage is
   implemented instead of only planned.
 - Made `pack:dry-run` assert the expected package contents before publish.
+- Clarified the README redirect allowlist gate to allow either explicitly
+  approved verification or release notes that document browser OAuth as
+  local/mock-verified with real redirect allowlist behavior unverified.
+- Updated compatibility decision evidence wording to cover all current pinned
+  released CLI engine-field probes.
