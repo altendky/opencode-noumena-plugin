@@ -4,6 +4,7 @@ import {
   findWorkflowUses,
   isLocalWorkflowUse,
   isPinnedActionUse,
+  isPublishWorkflowFilename,
 } from "../scripts/release-readiness-audit.mjs";
 
 const FULL_SHA = "34e114876b0b11c390a56381ad16ebd13914f8d5";
@@ -34,6 +35,42 @@ jobs:
       "../shared/action",
     ]);
     expect(unpinnedExternalUses).toEqual(["actions/setup-node@v4"]);
+  });
+
+  it("keeps local action references out of external pin checks", () => {
+    const workflow = `
+name: CI
+jobs:
+  checks:
+    steps:
+      - uses: ./.github/actions/local-check@workspace
+      - uses: ../shared/actions/setup@workspace
+      - uses: actions/setup-node@v4
+`;
+
+    const uses = findWorkflowUses(workflow);
+    const localUses = uses
+      .filter((use) => isLocalWorkflowUse(use.value))
+      .map((use) => use.value);
+    const unpinnedExternalUses = uses
+      .filter((use) => !isLocalWorkflowUse(use.value))
+      .filter((use) => !isPinnedActionUse(use.value))
+      .map((use) => use.value);
+
+    expect(localUses).toEqual([
+      "./.github/actions/local-check@workspace",
+      "../shared/actions/setup@workspace",
+    ]);
+    expect(unpinnedExternalUses).toEqual(["actions/setup-node@v4"]);
+  });
+
+  it("detects publish-like workflow filenames", () => {
+    expect(isPublishWorkflowFilename(".github/workflows/publish.yml")).toBe(true);
+    expect(isPublishWorkflowFilename(".github/workflows/npm-publishing.yaml")).toBe(
+      true,
+    );
+    expect(isPublishWorkflowFilename(".github/workflows/ci.yml")).toBe(false);
+    expect(isPublishWorkflowFilename(".github/workflows/release.yml")).toBe(false);
   });
 
   it("does not treat uses-looking text inside YAML block scalars as action uses", () => {

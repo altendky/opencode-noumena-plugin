@@ -195,6 +195,10 @@ export function isPinnedActionUse(value) {
   return /^[0-9a-f]{40}$/iu.test(value.slice(atIndex + 1));
 }
 
+export function isPublishWorkflowFilename(workflowFile) {
+  return /publish/iu.test(path.basename(workflowFile));
+}
+
 export const forbiddenWorkflowSignals = [
   {
     label: "npm publish command",
@@ -250,7 +254,7 @@ async function auditWorkflows() {
   let externalActionUses = 0;
 
   for (const workflowFile of workflowFiles) {
-    if (/publish/iu.test(path.basename(workflowFile))) {
+    if (isPublishWorkflowFilename(workflowFile)) {
       recordFailure(
         "publish workflow filename",
         `${workflowFile} looks like an enabled publish workflow`,

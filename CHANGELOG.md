@@ -87,6 +87,8 @@ once releases begin.
   CI release-audit Step Summary evidence row.
 - Local release-readiness audit parser coverage for workflow action pins, inline
   publish-signal comments, and YAML block-scalar false positives.
+- Local release-readiness audit fixture coverage for publish-like workflow
+  filenames and local action references.
 
 ### Changed
 
