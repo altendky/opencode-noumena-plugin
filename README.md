@@ -16,6 +16,10 @@ headers for Noumena's API contract.
 ## Status
 
 This package is not published yet.
+`package.json` intentionally has `private: true` as an accidental-publish guard
+while release-readiness gates remain open. Remove that guard only in an approved
+release-prep change that also confirms the version, compatibility policy, and
+publish route.
 
 The current implementation is a TypeScript-authored npm package that builds to
 compiled ESM JavaScript under `dist/` and uses only the public
@@ -70,6 +74,8 @@ Open before first publish:
   allowlist status, and release notes.
 - Add and review a tag-triggered publish workflow from the release documentation
   before pushing the first `v*` tag.
+- Remove the temporary `private: true` package guard only after explicit publish
+  approval and the release-prep packet are complete.
 - Get explicit publish approval, cut a version, tag, and publish.
 
 ## Usage

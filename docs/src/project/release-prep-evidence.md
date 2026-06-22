@@ -16,6 +16,7 @@ headers, raw real-service request details, or full real-service logs.
 | Release commit | `N/A` until selected |
 | Proposed tag | `vX.Y.Z` or `N/A` |
 | npm package name | `opencode-noumena-plugin` |
+| `private: true` guard | `Present` until explicit publish approval and release-prep removal |
 | Publish route | `GitHub Actions OIDC trusted publishing` or `N/A` |
 
 ## CI Evidence

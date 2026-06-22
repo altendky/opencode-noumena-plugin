@@ -43,6 +43,12 @@ The repository currently has non-publishing CI only. Add and review the
 tag-triggered publish workflow before the first tag is pushed. Do not publish
 locally unless explicit publish approval also chooses that route.
 
+The package metadata currently includes `private: true` as an accidental-publish
+guard while first-release gates remain unresolved. Remove that guard only in an
+approved release-prep change that also confirms the package version,
+compatibility policy, and publish route. Do not bypass the guard with publish
+flags or local workarounds.
+
 ## Pre-Publish Gates
 
 First publish approval should wait for:
@@ -66,6 +72,9 @@ First publish approval should wait for:
   is verified, or browser OAuth is documented as mock-verified only.
 - `package.json` version, package contents, README compatibility notes, and
   `CHANGELOG.md` are reviewed.
+- The temporary `private: true` package guard is either still present because the
+  release is not approved, or is removed only as part of the approved
+  release-prep change.
 
 Evidence should summarize commands and results only. Do not include tokens, API
 keys, or real Noumena request details in logs, PR bodies, or release notes.

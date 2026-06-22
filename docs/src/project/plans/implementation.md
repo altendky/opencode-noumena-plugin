@@ -301,7 +301,9 @@ refresh as local/mock-verified surfaces, keeps hosted relay/manual OAuth and
 paste-code login deferred unless public contracts are confirmed before publish,
 and keeps real Noumena redirect allowlist verification approval-only and outside
 CI. The eventual npm tarball file list now includes `CHANGELOG.md`, and
-`pack:dry-run` verifies the intended package file set before publish. Do not
+`pack:dry-run` verifies the intended package file set before publish. Package
+metadata now includes `private: true` as an accidental-publish guard while these
+gates remain open; remove it only in an approved release-prep change. Do not
 publish until defaults are reconfirmed against actual `ncode`, compatibility
 range and `engines.opencode` policy are decided, the first-release OAuth scope
 decision is confirmed for release notes, real Noumena redirect allowlist behavior
