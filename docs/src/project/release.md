@@ -149,7 +149,8 @@ Expected evidence:
   compatibility smoke, engine-field smoke, Markdown lint, documentation
   build/test, release-readiness audit, and dry-run packaging.
 - `npm pack --dry-run` package-file summary, including confirmation that
-  `dist/`, README, changelog, and license files are present.
+  `dist/`, README, changelog, and license files are present, and completion of
+  the pack-summary review checklist from the evidence template.
 - Tarball install/import smoke result proving opencode can load the compiled
   package entry from an installed tarball.
 - Compatibility decision summary: minimum opencode version, whether support is an

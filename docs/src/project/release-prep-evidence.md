@@ -79,6 +79,16 @@ local artifacts only; link summarized CI runs or Step Summaries instead.
 | `package.json` | `<present/missing/N/A>` |
 | No extra top-level files | `<yes/no/N/A>` |
 
+Pack summary review checklist:
+
+- Confirm the `pack:dry-run` summary says
+  `Package dry run verified <count> files for opencode-noumena-plugin@<version>`.
+- Compare the listed files with the expected package content rows above.
+- Confirm no `src/`, `test/`, `docs/`, `.github/`, `scripts/`, `node_modules`,
+  or local artifact files appear.
+- Record only the concise file-summary result and pass/fail status, not raw npm
+  JSON output or full logs.
+
 ## Compatibility Decision
 
 - Selected support shape: <docs-only tested-version set, docs-only open-ended range, or intentional `engines.opencode` range>.
@@ -204,6 +214,16 @@ Record the `npm pack --dry-run` package-file summary, not the full npm output.
 Tarball install/import evidence should come from the mock smoke suite or CI step
 and should confirm the installed package resolves and imports `dist/index.js`
 from the tarball.
+
+Pack summary review checklist:
+
+- Confirm the `pack:dry-run` summary says
+  `Package dry run verified <count> files for opencode-noumena-plugin@<version>`.
+- Compare the listed files with the expected package content rows above.
+- Confirm no `src/`, `test/`, `docs/`, `.github/`, `scripts/`, `node_modules`,
+  or local artifact files appear.
+- Record only the concise file-summary result and pass/fail status, not raw npm
+  JSON output or full logs.
 
 ## Compatibility Decision
 

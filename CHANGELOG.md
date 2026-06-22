@@ -89,6 +89,8 @@ once releases begin.
   publish-signal comments, and YAML block-scalar false positives.
 - Local release-readiness audit fixture coverage for publish-like workflow
   filenames and local action references.
+- Release-prep pack-summary review checklist for comparing generated
+  `npm pack --dry-run` file summaries without raw npm logs.
 
 ### Changed
 

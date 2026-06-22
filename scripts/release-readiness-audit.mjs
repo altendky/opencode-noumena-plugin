@@ -122,6 +122,21 @@ async function auditDocs() {
     "audit evidence row",
     "release-prep evidence records the local audit command",
   );
+  assertTextIncludes(
+    evidence,
+    "Pack summary review checklist",
+    "pack summary checklist",
+    "release-prep evidence includes a package dry-run review checklist",
+  );
+  assertTextIncludes(
+    evidence,
+    [
+      "no `src/`, `test/`, `docs/`, `.github/`, `scripts/`,",
+      "`node_modules`, or local artifact files appear",
+    ].join(" "),
+    "pack exclusions checklist",
+    "release-prep evidence requires review for excluded package-file categories",
+  );
 }
 
 export function stripYamlComments(text) {
