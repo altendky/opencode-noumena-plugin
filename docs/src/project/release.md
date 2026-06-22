@@ -93,6 +93,8 @@ Expected npm release checks:
 - Build and test the mdBook documentation.
 - Run `npm pack --dry-run` or equivalent tarball packaging with package-contents
   assertions.
+- Run the local release-readiness audit to keep pre-publish blockers explicit and
+  publishing disabled.
 - Install the generated tarball into a temporary project.
 - Verify opencode can import the compiled plugin entry.
 - Probe public plugin loading behavior for `engines.opencode`.
@@ -105,13 +107,13 @@ job installs the pinned mise mdBook and markdownlint tools, runs Markdown lint,
 and runs `mdbook build docs` plus `mdbook test docs`, so docs breakages are
 covered outside the opencode compatibility matrix. The docs job and each
 compatibility-matrix job write a no-secrets GitHub Step Summary with
-release-prep evidence rows, including Markdown lint, the per-version mock smoke,
-tarball install/import, engine-field, and pack-check results. The workflow
-actions are pinned to full commit SHAs, with comments recording the resolved
-source tags, to avoid mutable action references in release evidence. PR, push,
-and manual CI runs default to the current proposed pinned pre-publish matrix:
-`1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9`. The dry-run packaging step now
-asserts the intended package file set:
+release-prep evidence rows, including Markdown lint, the release-readiness audit,
+the per-version mock smoke, tarball install/import, engine-field, and pack-check
+results. The workflow actions are pinned to full commit SHAs, with comments
+recording the resolved source tags, to avoid mutable action references in release
+evidence. PR, push, and manual CI runs default to the current proposed pinned
+pre-publish matrix: `1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9`. The dry-run
+packaging step now asserts the intended package file set:
 `dist/`, README, changelog, licenses, and `package.json`, with no extra
 top-level files. Manual workflow dispatch accepts an `opencode_cli_versions`
 JSON array for exploratory compatibility smoke runs against additional released
@@ -145,7 +147,7 @@ Expected evidence:
   run, if it differs from the default matrix.
 - Local command summaries for build, typecheck, unit tests, mock smoke tests,
   compatibility smoke, engine-field smoke, Markdown lint, documentation
-  build/test, and dry-run packaging.
+  build/test, release-readiness audit, and dry-run packaging.
 - `npm pack --dry-run` package-file summary, including confirmation that
   `dist/`, README, changelog, and license files are present.
 - Tarball install/import smoke result proving opencode can load the compiled
@@ -165,6 +167,12 @@ Expected evidence:
 
 Evidence must not include tokens, API keys, refresh tokens, authorization codes,
 or real Noumena request details.
+
+The local release-readiness audit is a guardrail, not publish approval. It checks
+that `private: true` remains present, `engines.opencode` remains absent, release
+docs still point at the evidence skeleton, and no workflow contains publish
+commands, publish tokens, OIDC publish permissions, tag triggers, or publish-like
+workflow filenames.
 
 ## Defaults Recheck Provenance
 

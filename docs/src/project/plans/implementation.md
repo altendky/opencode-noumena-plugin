@@ -286,6 +286,10 @@ filled from summarized CI status rather than raw logs. The docs summary now
 records Markdown lint along with mdBook build/test status. The workflow actions
 are now pinned to full commit SHAs, with comments recording the source tags, so
 release-prep evidence does not depend on mutable action references.
+CI and local docs checks now include a local-only release-readiness audit that
+verifies the temporary `private: true` guard remains present, `engines.opencode`
+remains absent, release-prep docs mention the evidence skeleton, and no publish
+workflow has been enabled.
 Local compatibility smoke passed on 2026-06-22 as one full pinned batch against
 released CLI packages `opencode-ai@1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9`.
 The integrated public engine-field probe loaded the compatible fixture and did

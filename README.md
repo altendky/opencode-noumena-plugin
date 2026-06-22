@@ -260,6 +260,7 @@ mise exec -- npm run build
 mise exec -- npm run typecheck
 mise exec -- npm test
 mise exec -- markdownlint-cli2 "**/*.md"
+mise exec -- npm run release:audit
 mise exec -- mdbook build docs
 mise exec -- mdbook test docs
 mise exec -- npm run test:smoke
@@ -268,10 +269,13 @@ mise exec -- npm run test:engines
 mise exec -- npm run pack:dry-run
 ```
 
-The smoke suite uses temporary opencode config/auth storage, local mock OAuth and
-model endpoints, and redacted output. It must not send real Noumena traffic or
-print tokens/API keys. The pack dry run verifies that the npm package contains
-only `dist/`, README, changelog, license files, and `package.json`.
+The release audit is local-only and checks that release blockers remain explicit:
+`private: true` is still present, `engines.opencode` is absent, release-prep docs
+mention the evidence skeleton, and no publish workflow is enabled. The smoke
+suite uses temporary opencode config/auth storage, local mock OAuth and model
+endpoints, and redacted output. It must not send real Noumena traffic or print
+tokens/API keys. The pack dry run verifies that the npm package contains only
+`dist/`, README, changelog, license files, and `package.json`.
 
 ## Project Documentation
 

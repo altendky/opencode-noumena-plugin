@@ -40,6 +40,10 @@ jobs:
         id: markdownlint
         run: mise exec -- markdownlint-cli2 "**/*.md"
 
+      - name: Release-readiness audit
+        id: release_audit
+        run: mise exec -- npm run release:audit
+
       - name: Build documentation
         id: docs_build
         run: mise exec -- mdbook build docs
@@ -57,6 +61,7 @@ jobs:
             echo "| Check | Result |"
             echo "| ----- | ------ |"
             echo "| Markdown lint | ${{ steps.markdownlint.outcome }} |"
+            echo "| Release-readiness audit | ${{ steps.release_audit.outcome }} |"
             echo "| mdBook build | ${{ steps.docs_build.outcome }} |"
             echo "| mdBook test | ${{ steps.docs_test.outcome }} |"
           } >> "$GITHUB_STEP_SUMMARY"

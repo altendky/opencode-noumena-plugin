@@ -63,6 +63,7 @@ local artifacts only; link summarized CI runs or Step Summaries instead.
 | `mise exec -- npm run test:compat:pinned` | `<pass/fail/N/A>` | Exact pinned versions only. |
 | `mise exec -- npm run test:engines` | `<pass/fail/N/A>` | Public engine-field probe only. |
 | `mise exec -- npm run pack:dry-run` | `<pass/fail/N/A>` | Run after build. |
+| `mise exec -- npm run release:audit` | `<pass/fail/N/A>` | Local-only release blocker audit; no publish. |
 | `mise exec -- mdbook build docs && mise exec -- mdbook test docs` | `<pass/fail/N/A>` | Documentation only. |
 
 ## Package Contents
@@ -175,6 +176,7 @@ not paste raw logs into the evidence packet.
 | `mise exec -- npm run test:compat:pinned` | `N/A` | Use exact pinned versions only. |
 | `mise exec -- npm run test:engines` | `N/A` | Public engine-field probe only. |
 | `mise exec -- npm run pack:dry-run` | `N/A` | Run after build; do not run in parallel with build. |
+| `mise exec -- npm run release:audit` | `N/A` | Local-only audit for `private: true`, absent `engines.opencode`, evidence docs, and disabled publishing. |
 | `mise exec -- mdbook build docs && mise exec -- mdbook test docs` | `N/A` | Documentation only. |
 
 Use isolated temporary roots for smoke and compatibility runs, for example under

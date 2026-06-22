@@ -80,6 +80,9 @@ once releases begin.
 - Copyable release-prep PR body skeleton using only CI links, local/mock evidence,
   public defaults provenance, explicit real-service approval fields, and
   no-secrets review checks.
+- Local release-readiness audit for preserving `private: true`, keeping
+  `engines.opencode` absent, requiring evidence-skeleton docs, and detecting
+  publish-enabling workflow signals before explicit publish approval.
 
 ### Changed
 
