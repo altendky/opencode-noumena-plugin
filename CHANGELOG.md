@@ -68,6 +68,8 @@ once releases begin.
   release-prep results.
 - Temporary `private: true` package guard to prevent accidental npm publish before
   explicit release approval.
+- Release-prep evidence field for confirming CI workflow actions are pinned to
+  immutable commit SHAs.
 
 ### Changed
 
@@ -89,3 +91,5 @@ once releases begin.
   local/mock-verified with real redirect allowlist behavior unverified.
 - Updated compatibility decision evidence wording to cover all current pinned
   released CLI engine-field probes.
+- Pinned GitHub Actions workflow action references to full commit SHAs while
+  retaining source-tag comments for reviewability.

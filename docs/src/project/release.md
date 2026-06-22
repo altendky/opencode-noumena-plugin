@@ -105,7 +105,9 @@ job installs the pinned mise mdBook tool and runs `mdbook build docs` plus
 compatibility matrix. The docs job and each compatibility-matrix job write a
 no-secrets GitHub Step Summary with release-prep evidence rows, including the
 per-version mock smoke, tarball install/import, engine-field, and pack-check
-results. PR, push, and manual CI runs default to the current proposed pinned
+results. The workflow actions are pinned to full commit SHAs, with comments
+recording the resolved source tags, to avoid mutable action references in release
+evidence. PR, push, and manual CI runs default to the current proposed pinned
 pre-publish matrix: `1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9`. The dry-run
 packaging step now asserts the intended package file set:
 `dist/`, README, changelog, licenses, and `package.json`, with no extra
@@ -131,6 +133,8 @@ template as the starting point.
 Expected evidence:
 
 - CI run URL for the default pinned compatibility matrix on the release-prep PR.
+- Confirmation that workflow actions used for release checks are pinned to full
+  commit SHAs.
 - Per-version CI job results for each default pinned `opencode-ai` version,
   including mock smoke, tarball install/import, and engine-field probe status.
 - Exact pinned `opencode-ai` versions used for any additional manual-dispatch CI
