@@ -164,6 +164,23 @@ Expected evidence:
 Evidence must not include tokens, API keys, refresh tokens, authorization codes,
 or real Noumena request details.
 
+## Defaults Recheck Provenance
+
+The defaults recheck is a release-blocking provenance check, not a live service
+acceptance test. Acceptable sources are public `ncode` behavior, public Noumena
+documentation or release notes, or local-only `ncode` observations routed to mock
+endpoints. Do not use private opencode internals or unapproved real Noumena
+traffic.
+
+The release-prep PR should include one concise provenance sentence covering the
+public surface inspected, version or date, whether real Noumena traffic was sent,
+and whether private opencode internals were inspected. Compare at least the
+implemented provider base URL, OAuth authorize URL, OAuth token URL, OAuth client
+ID, OAuth scopes, Kimi model API ID, display name, context/output limits, and
+pricing status. If a public source cannot confirm a field without authentication
+or real traffic, mark that field unverified instead of inferring it from private
+source code.
+
 ## OAuth Release-Scope Decision Prep
 
 The current first-release OAuth scope decision is recorded in

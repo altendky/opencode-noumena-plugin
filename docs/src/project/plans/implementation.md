@@ -300,7 +300,7 @@ documentation now also includes a first release-prep evidence packet checklist, 
 reusable evidence packet template with a first-release notes draft, per-version
 CI matrix evidence rows, support wording for the current tested-version-set draft
 plus fallback wording for other explicitly chosen support shapes,
-defaults-recheck provenance fields, dedicated
+defaults-recheck provenance fields and wording, dedicated
 actual-browser-opening and real redirect allowlist evidence fields, and a
 tag-triggered publish workflow draft without enabling publishing. A
 first-release OAuth scope decision now records browser OAuth and lazy stored OAuth

@@ -223,6 +223,33 @@ request headers, raw real-service responses, or full logs.
 Use public `ncode` behavior or public Noumena documentation for this recheck.
 Do not inspect private opencode internals.
 
+Use this section to record where each default came from, not to prove live
+service acceptance. Acceptable provenance is limited to public and low-risk
+surfaces:
+
+- User-visible `ncode` CLI behavior, help text, release notes, or documentation
+  captured without authenticating or sending Noumena requests.
+- Public Noumena documentation or release notes.
+- Local-only `ncode` observations pointed at mock endpoints, if they do not
+  require credentials and can be summarized without secrets.
+
+Do not use private opencode internals, unpublished source paths, raw network
+traces, real OAuth redirects, real token exchanges, or real model requests as
+defaults provenance unless explicit real-service approval exists. If the only
+available public surface requires authentication or Noumena traffic, leave the
+affected row `N/A` and keep the release blocked or document that specific field
+as unverified.
+
+Defaults-recheck PR wording skeleton:
+
+```markdown
+Defaults recheck provenance: On YYYY-MM-DD, defaults were rechecked against <public surface> <version/ref>. No private opencode internals were inspected and no real Noumena traffic was sent. Observed defaults matched <provider base URL, OAuth URLs, client ID, scopes, model ID/name/limits>. Differences: <none or concise documented difference>. Pricing remains <unknown or official source>.
+```
+
+When recording `ncode`, include version/build/date and command class, not tokens,
+raw auth output, raw request details, or local machine-specific paths. When
+recording documentation, link only public pages or public release artifacts.
+
 ## Release Notes Draft
 
 Use this draft as the starting point for first-release notes:

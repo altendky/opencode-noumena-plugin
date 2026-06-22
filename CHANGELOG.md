@@ -74,6 +74,9 @@ once releases begin.
 - Draft first-release compatibility support wording for a docs-only exact
   tested-version set with `engines.opencode` absent until an explicit range
   decision is made.
+- Defaults-recheck provenance wording that limits first-release evidence to
+  public `ncode` or Noumena surfaces, local-only mock observations, and
+  no-secrets PR summaries.
 
 ### Changed
 
