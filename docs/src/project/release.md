@@ -118,6 +118,8 @@ template as the starting point.
 Expected evidence:
 
 - CI run URL for the default pinned compatibility matrix on the release-prep PR.
+- Per-version CI job results for each default pinned `opencode-ai` version,
+  including mock smoke, tarball install/import, and engine-field probe status.
 - Exact pinned `opencode-ai` versions used for any additional manual-dispatch CI
   run, if it differs from the default matrix.
 - Local command summaries for build, typecheck, unit tests, mock smoke tests,
@@ -130,9 +132,13 @@ Expected evidence:
 - Compatibility decision summary: minimum opencode version, whether support is an
   open-ended range or tested-version set, and whether `engines.opencode` remains
   absent or is intentionally added.
+- Exact README and release-note compatibility wording that matches the selected
+  support shape.
 - OAuth release decision summary: hosted relay/manual login, paste-code login,
   token-refresh smoke evidence, actual browser-opening evidence, and real
   Noumena redirect allowlist status.
+- Defaults recheck provenance: public `ncode` or Noumena surface inspected,
+  version/date, and confirmation that no private opencode internals were used.
 - Release-notes draft covering supported auth modes, known limitations, unknown
   pricing, and any first-release deferrals.
 
@@ -203,6 +209,11 @@ config, or environment contract; a local mock OAuth check; or user-visible CLI
 authorization URL output. Do not inspect private opencode internals to find the
 browser opener implementation, and do not launch real Noumena authorization URLs
 without explicit approval.
+
+The current mock smoke suite already asserts that `opencode auth login` prints a
+local mock authorization URL for the browser OAuth method. Treat that as
+user-visible CLI evidence only; it does not prove that the operating system or a
+browser process was opened.
 
 ## Tag-Triggered Publish Workflow Draft
 

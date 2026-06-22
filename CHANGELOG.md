@@ -62,6 +62,8 @@ once releases begin.
 - Release-prep evidence fields for actual browser-opening status and approval-only
   real Noumena redirect allowlist verification.
 - Explicit release-prep evidence row for tarball install/import smoke results.
+- Release-prep evidence rows for per-version CI matrix results, defaults recheck
+  provenance, browser authorization URL output, and exact support-policy wording.
 
 ### Changed
 

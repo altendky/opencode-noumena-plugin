@@ -289,8 +289,10 @@ expectations, non-publishing CI status, a compatibility decision packet checklis
 with first-release support-shape options, and mock-only token-refresh smoke
 coverage. Release documentation now also includes a first release-prep evidence
 packet checklist, a reusable evidence packet template with a first-release notes
-draft, dedicated actual-browser-opening and real redirect allowlist evidence
-fields, and a tag-triggered publish workflow draft without enabling publishing. A
+draft, per-version CI matrix evidence rows, support wording drafts for each
+compatibility support shape, defaults-recheck provenance fields, dedicated
+actual-browser-opening and real redirect allowlist evidence fields, and a
+tag-triggered publish workflow draft without enabling publishing. A
 first-release OAuth scope decision now records browser OAuth and lazy stored OAuth
 refresh as local/mock-verified surfaces, keeps hosted relay/manual OAuth and
 paste-code login deferred unless public contracts are confirmed before publish,

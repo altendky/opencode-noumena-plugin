@@ -63,8 +63,9 @@ Open before first publish:
   OAuth and paste-code login remain deferred unless public plugin and Noumena
   contracts are confirmed before publish.
 - Fill the release-prep evidence packet with CI links, local command summaries,
-  package contents, compatibility policy, OAuth scope, actual browser-opening
-  status, redirect allowlist status, and release notes.
+  per-version CI matrix results, package contents, compatibility policy, defaults
+  recheck provenance, OAuth scope, actual browser-opening status, redirect
+  allowlist status, and release notes.
 - Add and review a tag-triggered publish workflow from the release documentation
   before pushing the first `v*` tag.
 - Get explicit publish approval, cut a version, tag, and publish.

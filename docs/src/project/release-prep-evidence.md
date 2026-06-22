@@ -35,9 +35,19 @@ headers, raw real-service request details, or full real-service logs.
 | Engine-field smoke | `N/A` |
 | Dry-run pack and contents check | `N/A` |
 
+Default pinned matrix results:
+
+| `opencode-ai` version | CI job result | Mock smoke | Tarball install/import | Engine-field probe |
+| --------------------- | ------------- | ---------- | ---------------------- | ------------------ |
+| `1.15.13` | `N/A` | `N/A` | `N/A` | `N/A` |
+| `1.16.2` | `N/A` | `N/A` | `N/A` | `N/A` |
+| `1.17.8` | `N/A` | `N/A` | `N/A` | `N/A` |
+| `1.17.9` | `N/A` | `N/A` | `N/A` | `N/A` |
+
 CI evidence should link the GitHub Actions run for the release-prep PR. Manual
 dispatch evidence is optional and should list exact pinned released
-`opencode-ai` versions if it differs from the default matrix.
+`opencode-ai` versions if it differs from the default matrix. Fill each default
+matrix row from CI job results before using the matrix as support evidence.
 
 ## Local Evidence
 
@@ -86,6 +96,7 @@ from the tarball.
 | Mutable dist-tags used | `No`; if yes, drift-only evidence |
 | README compatibility wording updated | `No` |
 | Release-notes compatibility wording | `N/A` |
+| Exact support wording chosen | `N/A` |
 
 Do not declare a support range from a single passing version. If
 `engines.opencode` remains absent, state that compatibility is documented rather
@@ -104,6 +115,14 @@ Choose exactly one first-release support shape before publish approval:
 
 If none of these support shapes is chosen, the release remains blocked even when
 the mock smoke suite and CI matrix are green.
+
+Support wording must match the selected shape in README, changelog/release notes,
+and the release-prep PR. Start from one of these drafts, then fill in the exact
+versions and evidence links:
+
+- Tested-version set: `This release is tested with opencode-ai <versions>. Compatibility is documented for those versions and is not enforced by package metadata; engines.opencode is absent.`
+- Docs-only open-ended range: `This release supports opencode-ai >=<minimum> based on the pinned release-prep matrix. Compatibility is documented and is not enforced by package metadata; engines.opencode is absent.`
+- `engines.opencode` range: `This release declares engines.opencode "<range>" after public tarball plugin probes showed the selected released CLIs handle compatible and incompatible ranges as intended.`
 
 ## OAuth Scope Decision
 
@@ -128,6 +147,7 @@ and callback behavior, not the opener implementation.
 | Question | Release answer |
 | -------- | -------------- |
 | Public surface inspected | `N/A` |
+| User-visible authorization URL output | `N/A`: asserted by mock smoke, manually checked, or intentionally skipped |
 | Mock-only opener assertion | `N/A`: not available, added, or intentionally skipped |
 | Manual local mock check | `N/A`: optional and local-only |
 | Real Noumena browser launch | `Not run` unless explicitly approved. |
@@ -171,6 +191,10 @@ request headers, raw real-service responses, or full logs.
 
 | Default | Result |
 | ------- | ------ |
+| Public surface inspected | `N/A` |
+| Surface version/date | `N/A` |
+| Real Noumena traffic sent | `No` unless explicitly approved. |
+| Private opencode internals inspected | `No` |
 | Provider base URL | `N/A` |
 | OAuth authorize URL | `N/A` |
 | OAuth token URL | `N/A` |

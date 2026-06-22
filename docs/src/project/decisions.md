@@ -146,6 +146,9 @@ Reasoning:
   impossible range, while released `opencode-ai@1.15.13`, `1.16.2`, `1.17.8`,
   and `1.17.9` loaded the compatible fixture but did not load the incompatible
   fixture.
+- The first release-prep packet must record per-version CI results and exact
+  README/release-note support wording so compatibility evidence and user-facing
+  claims stay aligned.
 
 Tradeoff:
 
