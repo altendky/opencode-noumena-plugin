@@ -148,8 +148,48 @@ async function auditDocs() {
 export function stripYamlComments(text) {
   return text
     .split("\n")
-    .filter((line) => !line.trimStart().startsWith("#"))
+    .map((line) => stripYamlCommentFromLine(line))
     .join("\n");
+}
+
+function stripYamlCommentFromLine(line) {
+  let quote;
+
+  for (let index = 0; index < line.length; index += 1) {
+    const char = line[index];
+    const nextChar = line[index + 1];
+
+    if (quote === "'") {
+      if (char === "'" && nextChar === "'") {
+        index += 1;
+      } else if (char === "'") {
+        quote = undefined;
+      }
+
+      continue;
+    }
+
+    if (quote === '"') {
+      if (char === "\\") {
+        index += 1;
+      } else if (char === '"') {
+        quote = undefined;
+      }
+
+      continue;
+    }
+
+    if (char === "'" || char === '"') {
+      quote = char;
+      continue;
+    }
+
+    if (char === "#" && (index === 0 || /\s/u.test(line[index - 1]))) {
+      return line.slice(0, index);
+    }
+  }
+
+  return line;
 }
 
 function unquoteYamlScalar(value) {

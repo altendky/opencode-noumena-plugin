@@ -85,8 +85,9 @@ once releases begin.
   publish-enabling workflow signals before explicit publish approval.
 - Local release-readiness audit checks for full-SHA workflow action pins and the
   CI release-audit Step Summary evidence row.
-- Local release-readiness audit parser coverage for workflow action pins, inline
-  publish-signal comments, and YAML block-scalar false positives.
+- Local release-readiness audit parser coverage for workflow action pins, real
+  publish signals with trailing comments, comment-only publish-signal false
+  positives, and YAML block-scalar false positives.
 - Local release-readiness audit fixture coverage for publish-like workflow
   filenames and local action references.
 - Release-prep pack-summary review checklist for comparing generated
@@ -128,3 +129,5 @@ once releases begin.
   npm-based release-readiness checks.
 - Preserved workflow source line numbers in action-pin audit diagnostics when
   source-tag comments are present.
+- Made the release-readiness forbidden-signal audit strip YAML comments before
+  matching, avoiding comment-only publish-signal false positives.

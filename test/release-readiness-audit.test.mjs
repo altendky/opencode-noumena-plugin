@@ -133,4 +133,24 @@ jobs:
       "tag trigger",
     ]);
   });
+
+  it("ignores publish-enabling strings that only appear in YAML comments", () => {
+    const workflow = `
+name: CI
+on:
+  push:
+    branches:
+      - main # tags: are intentionally not configured yet
+permissions:
+  contents: read # id-token: write stays disabled until publish approval
+jobs:
+  checks:
+    steps:
+      - run: node --version # do not run npm publish before release approval
+        env:
+          SAFE_NOTE: local-only # do not add NPM_TOKEN before publish approval
+`;
+
+    expect(findForbiddenWorkflowSignals(workflow)).toEqual([]);
+  });
 });

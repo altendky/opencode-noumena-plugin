@@ -293,10 +293,10 @@ remains absent, release-prep docs mention the evidence skeleton, workflow action
 references stay pinned to full commit SHAs, the CI release-audit and package
 file-summary evidence rows remain visible, and no publish workflow has been
 enabled.
-Its parser coverage now exercises full-SHA action pin detection, inline publish
-signal comments, YAML block-scalar false positives, local action references,
-publish-like workflow filenames, and both `uses:` and inline `- uses:` step
-syntax.
+Its parser coverage now exercises full-SHA action pin detection, real publish
+signals with trailing comments, comment-only publish-signal false positives, YAML
+block-scalar false positives, local action references, publish-like workflow
+filenames, and both `uses:` and inline `- uses:` step syntax.
 Local compatibility smoke passed on 2026-06-22 as one full pinned batch against
 released CLI packages `opencode-ai@1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9`.
 The integrated public engine-field probe loaded the compatible fixture and did
