@@ -94,6 +94,9 @@ once releases begin.
   `npm pack --dry-run` file summaries without raw npm logs.
 - CI release-prep Step Summary package file-summary row populated from the
   local dry-run pack verifier without raw npm JSON.
+- Contributor release-readiness guidance for local-only/mock-only checks,
+  no-secrets evidence summaries, `private: true`, absent `engines.opencode`, and
+  no-publish workflow guardrails.
 
 ### Changed
 
@@ -131,3 +134,5 @@ once releases begin.
   source-tag comments are present.
 - Made the release-readiness forbidden-signal audit strip YAML comments before
   matching, avoiding comment-only publish-signal false positives.
+- Extended the release-readiness audit to require contributor-facing
+  release-prep guardrails before first publish approval.

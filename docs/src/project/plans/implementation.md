@@ -292,7 +292,10 @@ verifies the temporary `private: true` guard remains present, `engines.opencode`
 remains absent, release-prep docs mention the evidence skeleton, workflow action
 references stay pinned to full commit SHAs, the CI release-audit and package
 file-summary evidence rows remain visible, and no publish workflow has been
-enabled.
+enabled. Contributor documentation now mirrors the release-readiness guardrails:
+checks stay local-only and mock-only, release evidence uses summaries instead of
+raw logs, `private: true` remains present, `engines.opencode` remains absent, and
+publishing workflow fields stay disabled unless explicit publish approval exists.
 Its parser coverage now exercises full-SHA action pin detection, real publish
 signals with trailing comments, comment-only publish-signal false positives, YAML
 block-scalar false positives, local action references, publish-like workflow

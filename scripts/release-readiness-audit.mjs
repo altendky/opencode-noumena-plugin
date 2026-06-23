@@ -74,10 +74,11 @@ async function auditPackageMetadata() {
 }
 
 async function auditDocs() {
-  const [readme, release, evidence] = await Promise.all([
+  const [readme, release, evidence, contributing] = await Promise.all([
     readRepoText("README.md"),
     readRepoText("docs/src/project/release.md"),
     readRepoText("docs/src/project/release-prep-evidence.md"),
+    readRepoText("CONTRIBUTING.md"),
   ]);
 
   assertTextIncludes(
@@ -142,6 +143,30 @@ async function auditDocs() {
     "Package file summary row reviewed",
     "package summary evidence field",
     "release-prep evidence records the CI package file-summary row review",
+  );
+  assertTextIncludes(
+    contributing,
+    "## Release-Readiness Checks",
+    "CONTRIBUTING release checks heading",
+    "CONTRIBUTING includes release-readiness guidance",
+  );
+  assertTextIncludes(
+    contributing,
+    "local-only, mock-only, and non-publishing",
+    "CONTRIBUTING local-only guidance",
+    "CONTRIBUTING keeps release-readiness checks local-only and mock-only",
+  );
+  assertTextIncludes(
+    contributing,
+    "mise exec -- npm run release:audit",
+    "CONTRIBUTING audit command",
+    "CONTRIBUTING lists the release-readiness audit command",
+  );
+  assertTextIncludes(
+    contributing,
+    "Keep `package.json` `private: true` present and keep `engines.opencode` absent",
+    "CONTRIBUTING package guard guidance",
+    "CONTRIBUTING preserves private and opencode-engine package guards",
   );
 }
 
