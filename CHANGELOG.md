@@ -124,3 +124,7 @@ once releases begin.
   inline `- uses:` step syntax.
 - Extended the release-readiness audit to guard the CI package file-summary
   evidence row.
+- Made the documentation CI job install the pinned mise Node tool before running
+  npm-based release-readiness checks.
+- Preserved workflow source line numbers in action-pin audit diagnostics when
+  source-tag comments are present.

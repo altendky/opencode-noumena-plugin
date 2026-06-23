@@ -64,6 +64,24 @@ jobs:
     expect(unpinnedExternalUses).toEqual(["actions/setup-node@v4"]);
   });
 
+  it("reports workflow action use line numbers from commented source", () => {
+    const workflow = `
+name: CI
+jobs:
+  checks:
+    steps:
+      # actions/checkout@v4
+      - uses: actions/checkout@${FULL_SHA}
+      # actions/setup-node@v4
+      - uses: actions/setup-node@v4
+`;
+
+    expect(findWorkflowUses(workflow)).toEqual([
+      { line: 7, value: `actions/checkout@${FULL_SHA}` },
+      { line: 9, value: "actions/setup-node@v4" },
+    ]);
+  });
+
   it("detects publish-like workflow filenames", () => {
     expect(isPublishWorkflowFilename(".github/workflows/publish.yml")).toBe(true);
     expect(isPublishWorkflowFilename(".github/workflows/npm-publishing.yaml")).toBe(

@@ -103,9 +103,10 @@ The repository now includes a GitHub Actions CI workflow for pull requests,
 `main` branch pushes, and manual dispatch. It runs these checks without
 publishing, using the existing local/mock-only smoke suite for tarball
 install/import and opencode plugin loading coverage. A separate documentation
-job installs the pinned mise mdBook and markdownlint tools, runs Markdown lint,
-and runs `mdbook build docs` plus `mdbook test docs`, so docs breakages are
-covered outside the opencode compatibility matrix. The docs job and each
+job installs the pinned mise Node, mdBook, and markdownlint tools, runs Markdown
+lint, the release-readiness audit, and `mdbook build docs` plus
+`mdbook test docs`, so docs breakages are covered outside the opencode
+compatibility matrix. The docs job and each
 compatibility-matrix job write a no-secrets GitHub Step Summary with
 release-prep evidence rows, including Markdown lint, the release-readiness audit,
 the per-version mock smoke, tarball install/import, engine-field, and pack-check
@@ -171,11 +172,12 @@ or real Noumena request details.
 
 The local release-readiness audit is a guardrail, not publish approval. It checks
 that `private: true` remains present, `engines.opencode` remains absent, release
-docs still point at the evidence skeleton, workflow action references stay pinned
-to full commit SHAs in both `uses:` and inline `- uses:` step syntax, CI still
-exposes the release-readiness audit and package file-summary evidence rows, and
-no workflow contains publish commands, publish tokens, OIDC publish permissions,
-tag triggers, or publish-like workflow filenames.
+docs still point at the evidence skeleton, the documentation job installs the
+pinned mise Node tool before npm-based checks, workflow action references stay
+pinned to full commit SHAs in both `uses:` and inline `- uses:` step syntax, CI
+still exposes the release-readiness audit and package file-summary evidence rows,
+and no workflow contains publish commands, publish tokens, OIDC publish
+permissions, tag triggers, or publish-like workflow filenames.
 
 ## Defaults Recheck Provenance
 

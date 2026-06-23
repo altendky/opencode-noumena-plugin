@@ -194,7 +194,7 @@ evidence packet.
 | `mise exec -- npm run test:compat:pinned` | `N/A` | Use exact pinned versions only. |
 | `mise exec -- npm run test:engines` | `N/A` | Public engine-field probe only. |
 | `mise exec -- npm run pack:dry-run` | `N/A` | Run after build; do not run in parallel with build. |
-| `mise exec -- npm run release:audit` | `N/A` | Local-only audit for `private: true`, absent `engines.opencode`, evidence docs, full-SHA workflow action pins, the CI release-audit and package file-summary evidence rows, and disabled publishing. |
+| `mise exec -- npm run release:audit` | `N/A` | Local-only audit for `private: true`, absent `engines.opencode`, evidence docs, docs-job Node setup, full-SHA workflow action pins, the CI release-audit and package file-summary evidence rows, and disabled publishing. |
 | `mise exec -- mdbook build docs && mise exec -- mdbook test docs` | `N/A` | Documentation only. |
 
 Use isolated temporary roots for smoke and compatibility runs, for example under

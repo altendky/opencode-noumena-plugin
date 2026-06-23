@@ -282,7 +282,7 @@ async function auditWorkflows() {
       );
     }
 
-    const workflow = stripYamlComments(await readRepoText(workflowFile));
+    const workflow = await readRepoText(workflowFile);
 
     for (const use of findWorkflowUses(workflow)) {
       if (isLocalWorkflowUse(use.value)) {
@@ -309,6 +309,12 @@ async function auditWorkflows() {
 
   const ciWorkflow = stripYamlComments(
     await readRepoText(".github/workflows/ci.yml"),
+  );
+  assertTextIncludes(
+    ciWorkflow,
+    "install_args: node cargo:mdbook npm:markdownlint-cli2",
+    "CI docs Node setup",
+    "documentation job installs the pinned mise Node tool before npm-based checks",
   );
   assertTextIncludes(
     ciWorkflow,
