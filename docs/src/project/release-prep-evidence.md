@@ -43,6 +43,7 @@ local artifacts only; link summarized CI runs or Step Summaries instead.
 | Documentation job summary reviewed | `Yes` / `No` |
 | Documentation release-audit row present | `Yes` / `No` |
 | Compatibility matrix summaries reviewed | `Yes` / `No` |
+| Package file summary row reviewed | `Yes` / `No` |
 | Manual-dispatch matrix run URL | `<link>` or `N/A` |
 
 | `opencode-ai` version | CI job result | Mock smoke | Tarball install/import | Engine-field probe |
@@ -145,6 +146,7 @@ Defaults recheck provenance: On YYYY-MM-DD, defaults were rechecked against <pub
 | CI job summaries reviewed | `N/A` |
 | Workflow action refs pinned to SHAs | `N/A` |
 | Documentation release-audit row present | `N/A` |
+| Package file summary row reviewed | `N/A` |
 | Default pinned matrix versions | `1.15.13`, `1.16.2`, `1.17.8`, `1.17.9` |
 | Manual-dispatch matrix run URL | `N/A` |
 | Manual-dispatch matrix versions | `N/A` |
@@ -169,13 +171,16 @@ Default pinned matrix results:
 
 CI evidence should link the GitHub Actions run for the release-prep PR and use
 the workflow's GitHub Step Summaries for docs and per-version matrix results. The
-docs summary should include Markdown lint plus mdBook build/test status. Manual
-dispatch evidence is optional and should list exact pinned released `opencode-ai`
-versions if it differs from the default matrix. Fill each default matrix row from
-CI job summaries before using the matrix as support evidence. Record whether CI
-actions are pinned to immutable commit SHAs, not mutable major version tags, and
-whether the documentation Step Summary still exposes the release-readiness audit
-row. Do not paste raw logs into the evidence packet.
+docs summary should include Markdown lint plus mdBook build/test status. Each
+matrix summary should include the concise package file-summary row emitted by the
+dry-run pack verifier. Manual dispatch evidence is optional and should list exact
+pinned released `opencode-ai` versions if it differs from the default matrix.
+Fill each default matrix row from CI job summaries before using the matrix as
+support evidence. Record whether CI actions are pinned to immutable commit SHAs,
+not mutable major version tags, whether the documentation Step Summary still
+exposes the release-readiness audit row, and whether the matrix Step Summaries
+still expose the package file-summary row. Do not paste raw logs into the
+evidence packet.
 
 ## Local Evidence
 
@@ -189,7 +194,7 @@ row. Do not paste raw logs into the evidence packet.
 | `mise exec -- npm run test:compat:pinned` | `N/A` | Use exact pinned versions only. |
 | `mise exec -- npm run test:engines` | `N/A` | Public engine-field probe only. |
 | `mise exec -- npm run pack:dry-run` | `N/A` | Run after build; do not run in parallel with build. |
-| `mise exec -- npm run release:audit` | `N/A` | Local-only audit for `private: true`, absent `engines.opencode`, evidence docs, full-SHA workflow action pins, the CI release-audit evidence row, and disabled publishing. |
+| `mise exec -- npm run release:audit` | `N/A` | Local-only audit for `private: true`, absent `engines.opencode`, evidence docs, full-SHA workflow action pins, the CI release-audit and package file-summary evidence rows, and disabled publishing. |
 | `mise exec -- mdbook build docs && mise exec -- mdbook test docs` | `N/A` | Documentation only. |
 
 Use isolated temporary roots for smoke and compatibility runs, for example under
@@ -210,10 +215,10 @@ artifacts for diagnosis without pasting raw logs.
 | `package.json` | `N/A` |
 | No extra top-level files | `N/A` |
 
-Record the `npm pack --dry-run` package-file summary, not the full npm output.
-Tarball install/import evidence should come from the mock smoke suite or CI step
-and should confirm the installed package resolves and imports `dist/index.js`
-from the tarball.
+Record the CI `Package file summary` row or local `npm pack --dry-run`
+package-file summary, not the full npm output. Tarball install/import evidence
+should come from the mock smoke suite or CI step and should confirm the installed
+package resolves and imports `dist/index.js` from the tarball.
 
 Pack summary review checklist:
 

@@ -283,14 +283,16 @@ local release-prep evidence.
 The GitHub Actions workflow now writes no-secrets Step Summary evidence for the
 docs job and for each compatibility-matrix job so the release-prep packet can be
 filled from summarized CI status rather than raw logs. The docs summary now
-records Markdown lint along with mdBook build/test status. The workflow actions
-are now pinned to full commit SHAs, with comments recording the source tags, so
-release-prep evidence does not depend on mutable action references.
+records Markdown lint along with mdBook build/test status, and each matrix
+summary records a concise package file summary from `pack:dry-run`. The workflow
+actions are now pinned to full commit SHAs, with comments recording the source
+tags, so release-prep evidence does not depend on mutable action references.
 CI and local docs checks now include a local-only release-readiness audit that
 verifies the temporary `private: true` guard remains present, `engines.opencode`
 remains absent, release-prep docs mention the evidence skeleton, workflow action
-references stay pinned to full commit SHAs, the CI release-audit evidence row
-remains visible, and no publish workflow has been enabled.
+references stay pinned to full commit SHAs, the CI release-audit and package
+file-summary evidence rows remain visible, and no publish workflow has been
+enabled.
 Its parser coverage now exercises full-SHA action pin detection, inline publish
 signal comments, YAML block-scalar false positives, local action references,
 publish-like workflow filenames, and both `uses:` and inline `- uses:` step

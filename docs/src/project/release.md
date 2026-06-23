@@ -109,16 +109,16 @@ covered outside the opencode compatibility matrix. The docs job and each
 compatibility-matrix job write a no-secrets GitHub Step Summary with
 release-prep evidence rows, including Markdown lint, the release-readiness audit,
 the per-version mock smoke, tarball install/import, engine-field, and pack-check
-results. The workflow actions are pinned to full commit SHAs, with comments
-recording the resolved source tags, to avoid mutable action references in release
-evidence. PR, push, and manual CI runs default to the current proposed pinned
-pre-publish matrix: `1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9`. The dry-run
-packaging step now asserts the intended package file set:
-`dist/`, README, changelog, licenses, and `package.json`, with no extra
-top-level files. Manual workflow dispatch accepts an `opencode_cli_versions`
-JSON array for exploratory compatibility smoke runs against additional released
-CLI versions. Local release-prep evidence can run the same proposed pinned
-matrix with `npm run test:compat:pinned`.
+results plus a concise package file-summary row. The workflow actions are pinned
+to full commit SHAs, with comments recording the resolved source tags, to avoid
+mutable action references in release evidence. PR, push, and manual CI runs
+default to the current proposed pinned pre-publish matrix: `1.15.13`, `1.16.2`,
+`1.17.8`, and `1.17.9`. The dry-run packaging step now asserts the intended
+package file set: `dist/`, README, changelog, licenses, and `package.json`, with
+no extra top-level files. Manual workflow dispatch accepts an
+`opencode_cli_versions` JSON array for exploratory compatibility smoke runs
+against additional released CLI versions. Local release-prep evidence can run the
+same proposed pinned matrix with `npm run test:compat:pinned`.
 
 For the first release-prep PR, include the CI run URL for the default matrix and
 fill the per-version evidence rows from the GitHub Step Summaries, not raw logs.
@@ -173,9 +173,9 @@ The local release-readiness audit is a guardrail, not publish approval. It check
 that `private: true` remains present, `engines.opencode` remains absent, release
 docs still point at the evidence skeleton, workflow action references stay pinned
 to full commit SHAs in both `uses:` and inline `- uses:` step syntax, CI still
-exposes the release-readiness audit evidence row, and no workflow contains
-publish commands, publish tokens, OIDC publish permissions, tag triggers, or
-publish-like workflow filenames.
+exposes the release-readiness audit and package file-summary evidence rows, and
+no workflow contains publish commands, publish tokens, OIDC publish permissions,
+tag triggers, or publish-like workflow filenames.
 
 ## Defaults Recheck Provenance
 

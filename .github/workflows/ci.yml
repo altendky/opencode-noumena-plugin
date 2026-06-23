@@ -131,11 +131,21 @@ jobs:
 
       - name: Dry-run pack and verify contents
         id: pack_dry_run
-        run: npm run pack:dry-run
+        run: |
+          OPENCODE_NOUMENA_PACK_SUMMARY_PATH="${RUNNER_TEMP}/opencode-noumena-pack-summary.txt" npm run pack:dry-run
 
       - name: Write release-prep evidence summary
         if: always()
         run: |
+          pack_summary_file="${RUNNER_TEMP}/opencode-noumena-pack-summary.txt"
+          if [ -s "$pack_summary_file" ]; then
+            pack_summary="$(<"$pack_summary_file")"
+            pack_summary="${pack_summary//$'\r'/ }"
+            pack_summary="${pack_summary//$'\n'/ }"
+          else
+            pack_summary="Unavailable; see dry-run pack step"
+          fi
+
           {
             echo "## Release-Prep Evidence"
             echo
@@ -152,5 +162,6 @@ jobs:
             echo "| Tarball install/import | ${{ steps.mock_smoke.outcome }}; covered by mock smoke |"
             echo "| Engine-field probe | ${{ steps.engine_smoke.outcome }} |"
             echo "| Dry-run pack and contents check | ${{ steps.pack_dry_run.outcome }} |"
+            echo "| Package file summary | ${pack_summary} |"
             echo "| Real Noumena traffic | No; local/mock-only checks |"
           } >> "$GITHUB_STEP_SUMMARY"

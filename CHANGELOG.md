@@ -91,6 +91,8 @@ once releases begin.
   filenames and local action references.
 - Release-prep pack-summary review checklist for comparing generated
   `npm pack --dry-run` file summaries without raw npm logs.
+- CI release-prep Step Summary package file-summary row populated from the
+  local dry-run pack verifier without raw npm JSON.
 
 ### Changed
 
@@ -120,3 +122,5 @@ once releases begin.
   pinned `opencode-ai` matrix.
 - Made the release-readiness workflow action-pin audit recognize both `uses:` and
   inline `- uses:` step syntax.
+- Extended the release-readiness audit to guard the CI package file-summary
+  evidence row.

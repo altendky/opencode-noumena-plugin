@@ -137,6 +137,12 @@ async function auditDocs() {
     "pack exclusions checklist",
     "release-prep evidence requires review for excluded package-file categories",
   );
+  assertTextIncludes(
+    evidence,
+    "Package file summary row reviewed",
+    "package summary evidence field",
+    "release-prep evidence records the CI package file-summary row review",
+  );
 }
 
 export function stripYamlComments(text) {
@@ -315,6 +321,18 @@ async function auditWorkflows() {
     'echo "| Release-readiness audit | ${{ steps.release_audit.outcome }} |"',
     "CI release audit evidence row",
     "docs Step Summary exposes release-readiness audit status",
+  );
+  assertTextIncludes(
+    ciWorkflow,
+    'OPENCODE_NOUMENA_PACK_SUMMARY_PATH="${RUNNER_TEMP}/opencode-noumena-pack-summary.txt" npm run pack:dry-run',
+    "CI pack summary capture",
+    "CI captures the concise package file summary from pack:dry-run",
+  );
+  assertTextIncludes(
+    ciWorkflow,
+    'echo "| Package file summary | ${pack_summary} |"',
+    "CI package summary evidence row",
+    "matrix Step Summary exposes the package file summary",
   );
   assertTextIncludes(
     ciWorkflow,

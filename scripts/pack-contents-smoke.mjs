@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
 
 const expectedFiles = new Set([
   "CHANGELOG.md",
@@ -100,10 +101,18 @@ for (const file of files) {
   assert(expectedFiles.has(file), `Unexpected file in npm package: ${file}`);
 }
 
-console.log(
-  `Package dry run verified ${files.size} files for ${pack.name}@${pack.version}: ${[
-    ...files,
-  ]
-    .sort()
-    .join(", ")}`,
-);
+const summary = `Package dry run verified ${files.size} files for ${pack.name}@${pack.version}: ${[
+  ...files,
+]
+  .sort()
+  .join(", ")}`;
+
+console.log(summary);
+
+if (process.env.OPENCODE_NOUMENA_PACK_SUMMARY_PATH) {
+  writeFileSync(
+    process.env.OPENCODE_NOUMENA_PACK_SUMMARY_PATH,
+    `${summary}\n`,
+    "utf8",
+  );
+}
