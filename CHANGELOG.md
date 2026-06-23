@@ -97,6 +97,8 @@ once releases begin.
 - Contributor release-readiness guidance for local-only/mock-only checks,
   no-secrets evidence summaries, `private: true`, absent `engines.opencode`, and
   no-publish workflow guardrails.
+- Release-prep evidence fields for the `@opencode-ai/plugin` peer dependency
+  range rationale before first publish.
 
 ### Changed
 
@@ -136,3 +138,5 @@ once releases begin.
   matching, avoiding comment-only publish-signal false positives.
 - Extended the release-readiness audit to require contributor-facing
   release-prep guardrails before first publish approval.
+- Triaged open release-prep questions by release-blocking, approval-only,
+  deferred/non-blocking, and resolved status.

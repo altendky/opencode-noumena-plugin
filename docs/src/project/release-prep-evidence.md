@@ -97,6 +97,8 @@ Pack summary review checklist:
 - `engines.opencode`: <absent or exact intentional range>.
 - README compatibility wording: <exact sentence or link>.
 - Release-note compatibility wording: <exact sentence or link>.
+- `@opencode-ai/plugin` peer dependency: <kept broad with rationale, narrowed, or `N/A`>.
+- Peer dependency evidence basis: <public plugin surface evidence, matrix evidence, or `N/A`>.
 
 ## OAuth Scope And Real-Service Gates
 
@@ -245,6 +247,8 @@ Pack summary review checklist:
 | README compatibility wording updated | `No` |
 | Release-notes compatibility wording | `N/A` |
 | Exact support wording chosen | `N/A` |
+| `@opencode-ai/plugin` peer dependency | Current package metadata declares `>=1.0.0`; keep only with release-prep rationale or narrow before first publish |
+| Peer dependency evidence basis | `N/A` |
 
 Do not declare a support range from a single passing version. The current
 first-release support-policy draft is a docs-only exact tested-version set for
@@ -266,6 +270,13 @@ Choose exactly one first-release support shape before publish approval:
 
 If none of these support shapes is chosen, the release remains blocked even when
 the mock smoke suite and CI matrix are green.
+
+Treat the `@opencode-ai/plugin` peer dependency as a separate package contract
+from the `opencode-ai` CLI compatibility matrix. Before first publish, either
+record why the public plugin APIs used by this package are compatible with the
+declared peer range, or narrow the peer range in package metadata as part of the
+release-prep change. Do not use private opencode internals as peer-range
+evidence.
 
 Support wording must match the selected shape in README, changelog/release notes,
 and the release-prep PR. Start from one of these drafts, then fill in the exact

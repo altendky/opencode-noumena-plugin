@@ -62,6 +62,8 @@ First publish approval should wait for:
   `opencode-ai` versions. Mutable dist-tags remain drift checks only.
 - The `engines.opencode` decision is recorded. Keep the field absent until its
   range and advisory/enforced semantics are intentional.
+- The `@opencode-ai/plugin` peer dependency range is justified with public
+  plugin-surface evidence or narrowed before first publish.
 - CI release checks pass and evidence links or command summaries are attached to
   the release-prep PR.
 - Hosted relay/manual OAuth and paste-code login are implemented, or they are
@@ -157,6 +159,8 @@ Expected evidence:
 - Compatibility decision summary: minimum opencode version, whether support is an
   open-ended range or tested-version set, and whether `engines.opencode` remains
   absent or is intentionally added.
+- `@opencode-ai/plugin` peer dependency rationale, including whether the current
+  broad range stays or is narrowed before first publish.
 - Exact README and release-note compatibility wording that matches the selected
   support shape.
 - OAuth release decision summary: hosted relay/manual login, paste-code login,
