@@ -28,9 +28,12 @@ local artifacts only; link summarized CI runs or Step Summaries instead.
 
 | Field | Value |
 | ----- | ----- |
-| Package version | `0.0.0` or release candidate version |
-| Release commit | `<commit>` or `N/A` |
+| Package version | `<version>` or `N/A` until bumped |
+| Release-prep PR | `<link>` or `N/A` until opened |
+| Release commit | `<commit>` or `N/A` until selected |
 | Proposed tag | `vX.Y.Z` or `N/A` |
+| npm package name | `opencode-noumena-plugin` or approved replacement |
+| `private: true` guard | `Present` unless explicit publish approval removes it in this PR |
 | Publish route | `N/A` unless explicit publish approval exists |
 | Publish approval reference | `N/A` |
 
@@ -38,13 +41,15 @@ local artifacts only; link summarized CI runs or Step Summaries instead.
 
 | Evidence | Result |
 | -------- | ------ |
-| Default pinned matrix CI run URL | `<link>` |
+| Default pinned matrix CI run URL | `<link>` or `N/A` |
+| Default pinned matrix versions | `1.15.13`, `1.16.2`, `1.17.8`, `1.17.9` or exact approved list |
 | Workflow action refs pinned to full SHAs | `Yes` / `No` |
 | Documentation job summary reviewed | `Yes` / `No` |
 | Documentation release-audit row present | `Yes` / `No` |
 | Compatibility matrix summaries reviewed | `Yes` / `No` |
 | Package file summary row reviewed | `Yes` / `No` |
 | Manual-dispatch matrix run URL | `<link>` or `N/A` |
+| Manual-dispatch matrix versions | `<exact versions>` or `N/A` |
 
 | `opencode-ai` version | CI job result | Mock smoke | Tarball install/import | Engine-field probe |
 | --------------------- | ------------- | ---------- | ---------------------- | ------------------ |
@@ -61,11 +66,11 @@ local artifacts only; link summarized CI runs or Step Summaries instead.
 | `mise exec -- npm run build` | `<pass/fail/N/A>` | |
 | `mise exec -- npm run typecheck` | `<pass/fail/N/A>` | |
 | `mise exec -- npm test` | `<pass/fail/N/A>` | |
-| `mise exec -- npm run test:smoke` | `<pass/fail/N/A>` | Local mock endpoints only. |
+| `mise exec -- npm run test:smoke` | `<pass/fail/N/A>` | Use only local mock endpoints; includes tarball install/import. |
 | `mise exec -- npm run test:compat:pinned` | `<pass/fail/N/A>` | Exact pinned versions only. |
 | `mise exec -- npm run test:engines` | `<pass/fail/N/A>` | Public engine-field probe only. |
-| `mise exec -- npm run pack:dry-run` | `<pass/fail/N/A>` | Run after build. |
-| `mise exec -- npm run release:audit` | `<pass/fail/N/A>` | Local-only release blocker audit; no publish. |
+| `mise exec -- npm run pack:dry-run` | `<pass/fail/N/A>` | Run after build; do not run in parallel with build. |
+| `mise exec -- npm run release:audit` | `<pass/fail/N/A>` | Local-only audit for `private: true`, absent `engines.opencode`, evidence docs, docs-job Node setup, full-SHA workflow action pins, the CI release-audit and package file-summary evidence rows, and disabled publishing. |
 | `mise exec -- mdbook build docs && mise exec -- mdbook test docs` | `<pass/fail/N/A>` | Documentation only. |
 
 ## Package Contents
@@ -92,25 +97,57 @@ Pack summary review checklist:
 
 ## Compatibility Decision
 
-- Selected support shape: <docs-only tested-version set, docs-only open-ended range, or intentional `engines.opencode` range>.
-- Supported/tested versions: <exact versions or `N/A`>.
-- `engines.opencode`: <absent or exact intentional range>.
-- README compatibility wording: <exact sentence or link>.
-- Release-note compatibility wording: <exact sentence or link>.
-- `@opencode-ai/plugin` peer dependency: <kept broad with rationale, narrowed, or `N/A`>.
-- Peer dependency evidence basis: <public plugin surface evidence, matrix evidence, or `N/A`>.
+| Question | Release answer |
+| -------- | -------------- |
+| Decision owner/date | `<owner/date>` or `N/A` |
+| Minimum supported opencode version | `<version>`, `N/A` for a tested-version set, or `Undecided` |
+| Support shape | `<docs-only exact tested-version set, docs-only open-ended range, or intentional engines.opencode range>` |
+| Supported or tested versions | `<exact versions>` or `N/A` |
+| `engines.opencode` | `<absent or exact intentional range>` |
+| Engine behavior evidence | `<summary/link>` or `N/A` |
+| Evidence basis | `<CI matrix/public tarball probe summary>` or `N/A` |
+| Mutable dist-tags used | `No` unless drift-only evidence is included |
+| README compatibility wording updated | `Yes` / `No` |
+| Release-notes compatibility wording | `<exact sentence/link>` or `N/A` |
+| Exact support wording chosen | `<exact sentence/link>` or `N/A` |
+| `@opencode-ai/plugin` peer dependency | `<kept broad with rationale, narrowed, or N/A>` |
+| Peer dependency evidence basis | `<public plugin surface evidence, matrix evidence, or N/A>` |
 
-## OAuth Scope And Real-Service Gates
+## OAuth Scope Decision
 
-| Surface | Release status | Approval reference |
-| ------- | -------------- | ------------------ |
-| Browser OAuth | Local/mock-verified only unless approved real allowlist verification completed. | `N/A` |
-| Lazy stored OAuth refresh | Local/mock-verified only unless approved real token-endpoint verification completed. | `N/A` |
-| Hosted relay/manual OAuth | Deferred unless public contracts are confirmed before publish. | `N/A` |
-| Paste-code login | Deferred unless public contracts are confirmed before publish. | `N/A` |
-| Real Noumena redirect allowlist | Not run unless explicitly approved. | `N/A` |
-| Real Noumena token endpoint | Not run unless explicitly approved. | `N/A` |
-| Real Noumena model request | Not run. | `N/A` |
+| Question | Release answer |
+| -------- | -------------- |
+| Browser OAuth | Local/mock-verified only unless real allowlist verification is approved. |
+| Lazy stored OAuth refresh | Local/mock-verified only unless real token-endpoint verification is approved. |
+| Hosted relay/manual OAuth | Deferred unless public contracts are confirmed before publish. |
+| Paste-code login | Deferred unless public contracts are confirmed before publish. |
+| Real redirect allowlist verification | `Not run` unless explicitly approved. |
+| Real token endpoint verification | `Not run` unless explicitly approved. |
+| Real model request | `Not run`. |
+| Actual browser opening assertion | Delegated to opencode unless a public mock-only assertion is added. |
+
+## Browser Opening Evidence
+
+| Question | Release answer |
+| -------- | -------------- |
+| Public surface inspected | `N/A` |
+| User-visible authorization URL output | `N/A`: asserted by mock smoke, manually checked, or intentionally skipped |
+| Mock-only opener assertion | `N/A`: not available, added, or intentionally skipped |
+| Manual local mock check | `N/A`: optional and local-only |
+| Real Noumena browser launch | `Not run` unless explicitly approved. |
+| Release-note wording | `Actual browser opening is delegated to opencode's public OAuth flow.` |
+
+## Redirect Allowlist Evidence
+
+| Field | Value |
+| ----- | ----- |
+| Approval reference | `N/A` |
+| Verification date/time | `N/A` |
+| Client ID class | `N/A`: production, staging, disposable, or other approved class |
+| Explicit IPv4 loopback URI | `Not run`: `http://127.0.0.1:<port>/callback` |
+| Explicit IPv6 loopback URI | `Not run`: `http://[::1]:<port>/callback` or `N/A` if IPv6 unavailable |
+| Result summary | `Not run` |
+| Release-note wording | `Browser OAuth is local/mock-verified only; real Noumena redirect allowlist behavior is unverified.` |
 
 ## Defaults Recheck Provenance
 
@@ -138,29 +175,22 @@ Defaults recheck provenance: On YYYY-MM-DD, defaults were rechecked against <pub
 | Proposed tag | `vX.Y.Z` or `N/A` |
 | npm package name | `opencode-noumena-plugin` |
 | `private: true` guard | `Present` until explicit publish approval and release-prep removal |
-| Publish route | `GitHub Actions OIDC trusted publishing` or `N/A` |
+| Publish route | `N/A` until explicit publish approval; preferred route is GitHub Actions OIDC trusted publishing |
+| Publish approval reference | `N/A` |
 
 ## CI Evidence
 
 | Evidence | Result |
 | -------- | ------ |
 | Default pinned matrix CI run URL | `N/A` |
-| CI job summaries reviewed | `N/A` |
-| Workflow action refs pinned to SHAs | `N/A` |
-| Documentation release-audit row present | `N/A` |
-| Package file summary row reviewed | `N/A` |
 | Default pinned matrix versions | `1.15.13`, `1.16.2`, `1.17.8`, `1.17.9` |
+| Workflow action refs pinned to full SHAs | `N/A` |
+| Documentation job summary reviewed | `N/A` |
+| Documentation release-audit row present | `N/A` |
+| Compatibility matrix summaries reviewed | `N/A` |
+| Package file summary row reviewed | `N/A` |
 | Manual-dispatch matrix run URL | `N/A` |
 | Manual-dispatch matrix versions | `N/A` |
-| Markdown lint | `N/A` |
-| Build | `N/A` |
-| Typecheck | `N/A` |
-| Unit tests | `N/A` |
-| Documentation build/test | `N/A` |
-| Mock smoke test | `N/A` |
-| Tarball install/import smoke | `N/A` |
-| Engine-field smoke | `N/A` |
-| Dry-run pack and contents check | `N/A` |
 
 Default pinned matrix results:
 
@@ -295,10 +325,13 @@ versions and evidence links:
 | Hosted relay/manual OAuth | Deferred unless public contracts are confirmed before publish. |
 | Paste-code login | Deferred unless public contracts are confirmed before publish. |
 | Real redirect allowlist verification | `Not run` unless explicitly approved. |
+| Real token endpoint verification | `Not run` unless explicitly approved. |
+| Real model request | `Not run`. |
 | Actual browser opening assertion | Delegated to opencode unless a public mock-only assertion is added. |
 
 If any approved real Noumena verification is performed, record only pass/fail
-status, timestamp, client ID class, and redirect URI forms tested.
+status, timestamp, client ID class, and, for redirect checks, the redirect URI
+forms tested.
 
 ## Browser Opening Evidence
 
