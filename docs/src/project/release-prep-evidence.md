@@ -70,7 +70,7 @@ local artifacts only; link summarized CI runs or Step Summaries instead.
 | `mise exec -- npm run test:compat:pinned` | `<pass/fail/N/A>` | Exact pinned versions only. |
 | `mise exec -- npm run test:engines` | `<pass/fail/N/A>` | Public engine-field probe only. |
 | `mise exec -- npm run pack:dry-run` | `<pass/fail/N/A>` | Run after build; do not run in parallel with build. |
-| `mise exec -- npm run release:audit` | `<pass/fail/N/A>` | Local-only audit for `private: true`, absent `engines.opencode`, evidence docs, docs-job Node setup, full-SHA workflow action pins, the CI release-audit and package file-summary evidence rows, and disabled publishing. |
+| `mise exec -- npm run release:audit` | `<pass/fail/N/A>` | Local-only audit for `private: true`, absent `engines.opencode`, narrowed `@opencode-ai/plugin` peer range, evidence docs, docs-job Node setup, full-SHA workflow action pins, the CI release-audit and package file-summary evidence rows, and disabled publishing. |
 | `mise exec -- mdbook build docs && mise exec -- mdbook test docs` | `<pass/fail/N/A>` | Documentation only. |
 
 ## Package Contents
@@ -110,8 +110,8 @@ Pack summary review checklist:
 | README compatibility wording updated | `Yes` / `No` |
 | Release-notes compatibility wording | `<exact sentence/link>` or `N/A` |
 | Exact support wording chosen | `<exact sentence/link>` or `N/A` |
-| `@opencode-ai/plugin` peer dependency | `<kept broad with rationale, narrowed, or N/A>` |
-| Peer dependency evidence basis | `<public plugin surface evidence, matrix evidence, or N/A>` |
+| `@opencode-ai/plugin` peer dependency | `<narrowed range, intentionally broadened with rationale, or N/A>` |
+| Peer dependency evidence basis | `<public plugin package-surface evidence, matrix evidence, or N/A>` |
 
 ## OAuth Scope Decision
 
@@ -226,7 +226,7 @@ evidence packet.
 | `mise exec -- npm run test:compat:pinned` | `N/A` | Use exact pinned versions only. |
 | `mise exec -- npm run test:engines` | `N/A` | Public engine-field probe only. |
 | `mise exec -- npm run pack:dry-run` | `N/A` | Run after build; do not run in parallel with build. |
-| `mise exec -- npm run release:audit` | `N/A` | Local-only audit for `private: true`, absent `engines.opencode`, evidence docs, docs-job Node setup, full-SHA workflow action pins, the CI release-audit and package file-summary evidence rows, and disabled publishing. |
+| `mise exec -- npm run release:audit` | `N/A` | Local-only audit for `private: true`, absent `engines.opencode`, narrowed `@opencode-ai/plugin` peer range, evidence docs, docs-job Node setup, full-SHA workflow action pins, the CI release-audit and package file-summary evidence rows, and disabled publishing. |
 | `mise exec -- mdbook build docs && mise exec -- mdbook test docs` | `N/A` | Documentation only. |
 
 Use isolated temporary roots for smoke and compatibility runs, for example under
@@ -277,8 +277,8 @@ Pack summary review checklist:
 | README compatibility wording updated | `No` |
 | Release-notes compatibility wording | `N/A` |
 | Exact support wording chosen | `N/A` |
-| `@opencode-ai/plugin` peer dependency | Current package metadata declares `>=1.0.0`; keep only with release-prep rationale or narrow before first publish |
-| Peer dependency evidence basis | `N/A` |
+| `@opencode-ai/plugin` peer dependency | Narrowed in package metadata to `>=1.15.13 <2.0.0` |
+| Peer dependency evidence basis | Public `@opencode-ai/plugin` tarball types: `1.0.0` lacks exported `AuthHook` and `Config`; `1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9` expose the public auth/config surface used here |
 
 Do not declare a support range from a single passing version. The current
 first-release support-policy draft is a docs-only exact tested-version set for
@@ -302,11 +302,13 @@ If none of these support shapes is chosen, the release remains blocked even when
 the mock smoke suite and CI matrix are green.
 
 Treat the `@opencode-ai/plugin` peer dependency as a separate package contract
-from the `opencode-ai` CLI compatibility matrix. Before first publish, either
-record why the public plugin APIs used by this package are compatible with the
-declared peer range, or narrow the peer range in package metadata as part of the
-release-prep change. Do not use private opencode internals as peer-range
-evidence.
+from the `opencode-ai` CLI compatibility matrix. The package metadata currently
+declares `>=1.15.13 <2.0.0` because public `@opencode-ai/plugin@1.0.0` tarball
+types do not export `AuthHook` or `Config`, while public `1.15.13`, `1.16.2`,
+`1.17.8`, and `1.17.9` tarball types expose the public auth/config surface used
+here. Do not broaden the peer range before first publish unless release prep
+records public package-surface evidence for the broader range. Do not use private
+opencode internals as peer-range evidence.
 
 Support wording must match the selected shape in README, changelog/release notes,
 and the release-prep PR. Start from one of these drafts, then fill in the exact
@@ -452,6 +454,7 @@ Compatibility:
 - Supported opencode versions: <exact CI-passing opencode-ai versions if the docs-only tested-version-set draft is approved>.
 - Compatibility is documented for the listed versions and is not enforced by package metadata.
 - `engines.opencode`: absent unless a later explicit release-prep decision adds an intentional range.
+- `@opencode-ai/plugin` peer dependency: `>=1.15.13 <2.0.0` based on public package type-surface evidence; this is not a supported opencode CLI range.
 
 Known limitations:
 

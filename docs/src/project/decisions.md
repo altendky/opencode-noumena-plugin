@@ -125,6 +125,33 @@ Tradeoff:
 - This narrows the first release scope but avoids depending on private opencode
   APIs or sending unapproved real Noumena traffic.
 
+## Narrow Public Plugin Peer Dependency
+
+Decision: narrow the `@opencode-ai/plugin` peer dependency from `>=1.0.0` to
+`>=1.15.13 <2.0.0` before first publish.
+
+Reasoning:
+
+- The package imports the public `Plugin`, `PluginInput`, `AuthHook`, and `Config`
+  types and uses the public auth/config hook shapes.
+- Public `@opencode-ai/plugin@1.0.0` tarball types do not export `AuthHook` or
+  `Config`, so the broad `>=1.0.0` range overclaims compatibility with the public
+  package surface used by this plugin.
+- Public `@opencode-ai/plugin@1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9` tarball
+  types expose the used `AuthHook`, `Config`, `PluginInput.client`, OAuth `auto`
+  and `code` result shapes, and optional OAuth `accountId`/`enterpriseUrl` fields.
+- `1.15.13` is also the oldest currently proposed pinned `opencode-ai` CLI matrix
+  version, keeping the package peer lower bound aligned with current
+  release-prep evidence without declaring an open-ended CLI support range.
+- The `<2.0.0` upper bound avoids claiming compatibility with a future major
+  public plugin surface before release prep has evidence for it.
+
+Tradeoff:
+
+- The package may exclude older 1.x public plugin packages that could work at
+  runtime, but it avoids publishing a peer contract broader than the documented
+  public package-surface evidence.
+
 ## Require Pinned Compatibility Evidence
 
 Decision: use a docs-only exact tested-version set as the current first-release

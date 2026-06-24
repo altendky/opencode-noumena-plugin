@@ -53,7 +53,7 @@
     "release:audit": "node scripts/release-readiness-audit.mjs"
   },
   "peerDependencies": {
-    "@opencode-ai/plugin": ">=1.0.0"
+    "@opencode-ai/plugin": ">=1.15.13 <2.0.0"
   },
   "devDependencies": {
     "@opencode-ai/plugin": "^1.17.8",

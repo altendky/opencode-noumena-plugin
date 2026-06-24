@@ -48,7 +48,9 @@ print or paste tokens, API keys, refresh tokens, authorization codes, bearer
 headers, raw real-service request details, or full real-service logs.
 
 Keep `package.json` `private: true` present and keep `engines.opencode` absent
-unless an approved release-prep change intentionally changes those fields. Do
+unless an approved release-prep change intentionally changes those fields.
+Keep the `@opencode-ai/plugin` peer range at `>=1.15.13 <2.0.0` unless an
+approved release-prep change records different public plugin-surface evidence. Do
 not add a publishing workflow, tag-triggered publish step, `NPM_TOKEN`,
 `NODE_AUTH_TOKEN`, or `id-token: write` permission without explicit publish
 approval.

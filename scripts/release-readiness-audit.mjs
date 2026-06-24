@@ -71,6 +71,19 @@ async function auditPackageMetadata() {
       "package.json must expose node scripts/release-readiness-audit.mjs as release:audit",
     );
   }
+
+  const pluginPeerRange = packageJson.peerDependencies?.["@opencode-ai/plugin"];
+  if (pluginPeerRange === ">=1.15.13 <2.0.0") {
+    recordPass(
+      "plugin peer dependency",
+      "@opencode-ai/plugin peer range is narrowed to >=1.15.13 <2.0.0",
+    );
+  } else {
+    recordFailure(
+      "plugin peer dependency",
+      "@opencode-ai/plugin peer range must stay >=1.15.13 <2.0.0 until release prep records a different public-surface decision",
+    );
+  }
 }
 
 async function auditDocs() {
@@ -145,6 +158,12 @@ async function auditDocs() {
     "release-prep evidence records the CI package file-summary row review",
   );
   assertTextIncludes(
+    evidence,
+    "Public `@opencode-ai/plugin` tarball types: `1.0.0` lacks exported `AuthHook` and `Config`",
+    "plugin peer evidence",
+    "release-prep evidence records public plugin peer-range rationale",
+  );
+  assertTextIncludes(
     contributing,
     "## Release-Readiness Checks",
     "CONTRIBUTING release checks heading",
@@ -167,6 +186,12 @@ async function auditDocs() {
     "Keep `package.json` `private: true` present and keep `engines.opencode` absent",
     "CONTRIBUTING package guard guidance",
     "CONTRIBUTING preserves private and opencode-engine package guards",
+  );
+  assertTextIncludes(
+    contributing,
+    "Keep the `@opencode-ai/plugin` peer range at `>=1.15.13 <2.0.0`",
+    "CONTRIBUTING peer guard guidance",
+    "CONTRIBUTING preserves the narrowed public-plugin peer range",
   );
 }
 

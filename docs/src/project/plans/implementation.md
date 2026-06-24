@@ -297,9 +297,11 @@ checks stay local-only and mock-only, release evidence uses summaries instead of
 raw logs, `private: true` remains present, `engines.opencode` remains absent, and
 publishing workflow fields stay disabled unless explicit publish approval exists.
 Open release-prep questions are now triaged by blocker, approval-only,
-deferred/non-blocking, and resolved status, and the evidence packet now tracks
-whether the broad `@opencode-ai/plugin` peer dependency range is justified by
-public plugin-surface evidence or narrowed before first publish.
+deferred/non-blocking, and resolved status. Package metadata now narrows the
+`@opencode-ai/plugin` peer dependency to `>=1.15.13 <2.0.0` because public
+`@opencode-ai/plugin@1.0.0` tarball types do not export the `AuthHook` and
+`Config` types this package imports, while public `1.15.13`, `1.16.2`, `1.17.8`,
+and `1.17.9` tarball types expose the used auth/config surface.
 Its parser coverage now exercises full-SHA action pin detection, real publish
 signals with trailing comments, comment-only publish-signal false positives, YAML
 block-scalar false positives, local action references, publish-like workflow
@@ -330,7 +332,7 @@ CI. The eventual npm tarball file list now includes `CHANGELOG.md`, and
 metadata now includes `private: true` as an accidental-publish guard while these
 gates remain open; remove it only in an approved release-prep change. Do not
 publish until defaults are reconfirmed against actual `ncode`, compatibility
-range, `engines.opencode` policy, and `@opencode-ai/plugin` peer dependency
-evidence are decided, the first-release OAuth scope decision is confirmed for
-release notes, real Noumena redirect allowlist behavior is verified or documented
-as unverified, and explicit publish approval is given.
+range and `engines.opencode` policy are decided, the `@opencode-ai/plugin` peer
+dependency evidence is confirmed, the first-release OAuth scope decision is
+confirmed for release notes, real Noumena redirect allowlist behavior is verified
+or documented as unverified, and explicit publish approval is given.

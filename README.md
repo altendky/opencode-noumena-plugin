@@ -59,6 +59,8 @@ Open before first publish:
 - Confirm the draft first-release compatibility shape: a docs-only exact
   tested-version set for pinned released `opencode-ai` versions that pass
   release-prep CI.
+- Confirm the narrowed `@opencode-ai/plugin` peer range still matches public
+  plugin-surface evidence.
 - Record CI evidence for the candidate pinned matrix before turning local
   compatibility evidence into a support declaration.
 - Keep `engines.opencode` absent unless a later explicit release-prep decision
@@ -157,6 +159,13 @@ only the public SDK OAuth fields until a compatible public path is confirmed.
 
 The minimum supported opencode version for an open-ended range is not determined
 yet, so the package does not declare `engines.opencode`.
+The package peer dependency on `@opencode-ai/plugin` is `>=1.15.13 <2.0.0`.
+That is public plugin API metadata, not an opencode CLI support declaration. It
+was narrowed from `>=1.0.0` because the public `@opencode-ai/plugin@1.0.0`
+tarball does not export `AuthHook` or `Config`, while public `1.15.13`,
+`1.16.2`, `1.17.8`, and `1.17.9` tarballs expose the `AuthHook`, `Config`,
+`PluginInput.client`, and OAuth result fields used here. Release-prep CI still
+chooses the exact documented CLI versions.
 The current first-release support-policy draft is a docs-only exact
 tested-version set: list the pinned released `opencode-ai` versions that pass
 release-prep CI, state that compatibility is documented rather than
@@ -272,12 +281,13 @@ mise exec -- npm run pack:dry-run
 The release audit is local-only and checks that release blockers remain explicit:
 `private: true` is still present, `engines.opencode` is absent, release-prep docs
 mention the evidence skeleton, workflow action references stay pinned to full
-commit SHAs, CI still exposes the release-audit and package file-summary evidence
-rows, and no publish workflow is enabled. The smoke suite uses temporary opencode
-config/auth storage, local mock OAuth and model endpoints, and redacted output. It
-must not send real Noumena traffic or print tokens/API keys. The pack dry run
-verifies that the npm package contains only `dist/`, README, changelog, license
-files, and `package.json`.
+commit SHAs, the `@opencode-ai/plugin` peer range remains narrowed to
+`>=1.15.13 <2.0.0`, CI still exposes the release-audit and package file-summary
+evidence rows, and no publish workflow is enabled. The smoke suite uses temporary
+opencode config/auth storage, local mock OAuth and model endpoints, and redacted
+output. It must not send real Noumena traffic or print tokens/API keys. The pack
+dry run verifies that the npm package contains only `dist/`, README, changelog,
+license files, and `package.json`.
 
 ## Project Documentation
 

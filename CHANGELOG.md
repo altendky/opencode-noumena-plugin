@@ -143,3 +143,5 @@ once releases begin.
   release-prep guardrails before first publish approval.
 - Triaged open release-prep questions by release-blocking, approval-only,
   deferred/non-blocking, and resolved status.
+- Narrowed the `@opencode-ai/plugin` peer dependency to `>=1.15.13 <2.0.0`
+  based on public package type evidence and added a release-audit guard for it.
