@@ -134,6 +134,62 @@ jobs:
     ]);
   });
 
+  it("detects publish commands in multiline run blocks", () => {
+    const workflow = `
+name: CI
+on:
+  push:
+    branches:
+      - main
+jobs:
+  release:
+    steps:
+      - run: |
+          npm
+          publish --dry-run
+      - run: >-
+          pnpm
+          publish --dry-run
+`;
+
+    expect(findForbiddenWorkflowSignals(workflow).map((signal) => signal.label)).toEqual([
+      "npm publish command",
+      "pnpm publish command",
+    ]);
+  });
+
+  it("ignores benign tags keys outside push triggers", () => {
+    const workflow = `
+name: CI
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      push:
+        description: Benign input named push.
+        tags:
+          description: Nested non-trigger metadata.
+      tags:
+        description: Optional local test label.
+permissions:
+  contents: read
+jobs:
+  checks:
+    env:
+      tags: local-only
+    steps:
+      - name: Build metadata
+        with:
+          tags: opencode-noumena-plugin:local
+      - run: |
+          echo "tags: not a workflow trigger"
+`;
+
+    expect(findForbiddenWorkflowSignals(workflow)).toEqual([]);
+  });
+
   it("ignores publish-enabling strings that only appear in YAML comments", () => {
     const workflow = `
 name: CI

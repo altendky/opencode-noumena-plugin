@@ -237,6 +237,83 @@ function startsBlockScalar(line) {
   return /^\s*[^#\n]+:\s*[|>][+-]?\s*(?:#.*)?$/u.test(line);
 }
 
+function yamlKeyName(line) {
+  const match = line.match(
+    /^\s*(?:-\s*)?(?:(?<double>"[^"]+")|(?<single>'[^']+')|(?<plain>[A-Za-z0-9_-]+))\s*:/u,
+  );
+
+  if (!match) {
+    return undefined;
+  }
+
+  return (
+    match.groups.double?.slice(1, -1) ??
+    match.groups.single?.slice(1, -1) ??
+    match.groups.plain
+  );
+}
+
+export function hasTagTrigger(workflow) {
+  const strippedWorkflow = stripYamlComments(workflow);
+  let blockScalarIndent;
+  let onIndent;
+  let onEventIndent;
+  let pushIndent;
+
+  for (const line of strippedWorkflow.split("\n")) {
+    if (blockScalarIndent !== undefined) {
+      if (line.trim() === "" || leadingSpaces(line) > blockScalarIndent) {
+        continue;
+      }
+
+      blockScalarIndent = undefined;
+    }
+
+    if (line.trim() === "") {
+      continue;
+    }
+
+    const indent = leadingSpaces(line);
+    const keyName = yamlKeyName(line);
+
+    if (onIndent !== undefined && indent <= onIndent && keyName !== "on") {
+      onIndent = undefined;
+      onEventIndent = undefined;
+      pushIndent = undefined;
+    }
+
+    if (pushIndent !== undefined && indent <= pushIndent) {
+      pushIndent = undefined;
+    }
+
+    if (keyName === "on" && indent === 0) {
+      onIndent = indent;
+      onEventIndent = undefined;
+      pushIndent = undefined;
+    } else if (onIndent !== undefined && indent > onIndent) {
+      onEventIndent ??= indent;
+
+      if (indent === onEventIndent && keyName === "push") {
+        pushIndent = indent;
+      }
+    }
+
+    if (
+      pushIndent !== undefined &&
+      indent > pushIndent &&
+      keyName === "tags"
+    ) {
+      return true;
+    }
+
+    if (startsBlockScalar(line)) {
+      blockScalarIndent = indent;
+    }
+  }
+
+  return false;
+}
+
 export function findWorkflowUses(workflow) {
   const uses = [];
   let blockScalarIndent;
@@ -310,18 +387,24 @@ export const forbiddenWorkflowSignals = [
     label: "OIDC publish permission",
     pattern: /^\s*id-token\s*:\s*['"]?write['"]?\s*(?:#.*)?$/imu,
   },
-  {
-    label: "tag trigger",
-    pattern: /^\s*tags\s*:/imu,
-  },
 ];
+
+const tagTriggerSignal = {
+  label: "tag trigger",
+};
 
 export function findForbiddenWorkflowSignals(workflow) {
   const strippedWorkflow = stripYamlComments(workflow);
 
-  return forbiddenWorkflowSignals.filter((signal) =>
+  const signals = forbiddenWorkflowSignals.filter((signal) =>
     signal.pattern.test(strippedWorkflow),
   );
+
+  if (hasTagTrigger(workflow)) {
+    signals.push(tagTriggerSignal);
+  }
+
+  return signals;
 }
 
 async function auditWorkflows() {

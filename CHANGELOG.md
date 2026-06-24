@@ -136,6 +136,9 @@ once releases begin.
   source-tag comments are present.
 - Made the release-readiness forbidden-signal audit strip YAML comments before
   matching, avoiding comment-only publish-signal false positives.
+- Narrowed the release-readiness tag-trigger audit to `on.push.tags` while
+  keeping fixture coverage for multiline publish commands in workflow `run`
+  blocks.
 - Extended the release-readiness audit to require contributor-facing
   release-prep guardrails before first publish approval.
 - Triaged open release-prep questions by release-blocking, approval-only,
