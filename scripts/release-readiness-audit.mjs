@@ -164,6 +164,36 @@ async function auditDocs() {
     "release-prep evidence records public plugin peer-range rationale",
   );
   assertTextIncludes(
+    evidence,
+    "Defaults recheck reviewer checklist",
+    "defaults recheck checklist",
+    "release-prep evidence includes defaults provenance guardrails",
+  );
+  assertTextIncludes(
+    evidence,
+    "Any `ncode` command that would authenticate, open a real Noumena authorization URL, exchange a token, refresh a token, or call a model is out of scope unless every Noumena endpoint is replaced by a local mock.",
+    "defaults recheck blocked commands",
+    "release-prep evidence blocks authenticated or real-service defaults rechecks",
+  );
+  assertTextIncludes(
+    evidence,
+    "Approved real-service checks, if any, belong in the dedicated approval sections instead of the defaults recheck.",
+    "defaults recheck real-service separation",
+    "release-prep evidence separates real-service checks from defaults provenance",
+  );
+  assertTextIncludes(
+    release,
+    "Prepare the recheck as a source map, not as a live-service test.",
+    "defaults recheck source map",
+    "release docs describe defaults recheck provenance preparation",
+  );
+  assertTextIncludes(
+    readme,
+    "Confirm implemented defaults still match public `ncode` or Noumena surfaces.",
+    "README defaults gate",
+    "README keeps defaults recheck public-surface-only",
+  );
+  assertTextIncludes(
     contributing,
     "## Release-Readiness Checks",
     "CONTRIBUTING release checks heading",
@@ -192,6 +222,12 @@ async function auditDocs() {
     "Keep the `@opencode-ai/plugin` peer range at `>=1.15.13 <2.0.0`",
     "CONTRIBUTING peer guard guidance",
     "CONTRIBUTING preserves the narrowed public-plugin peer range",
+  );
+  assertTextIncludes(
+    contributing,
+    "Defaults rechecks must use only public `ncode` or Noumena surfaces and local-only mock observations.",
+    "CONTRIBUTING defaults guidance",
+    "CONTRIBUTING keeps defaults rechecks public-surface-only",
   );
 }
 

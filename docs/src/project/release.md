@@ -201,6 +201,16 @@ pricing status. If a public source cannot confirm a field without authentication
 or real traffic, mark that field unverified instead of inferring it from private
 source code.
 
+Prepare the recheck as a source map, not as a live-service test. For each default,
+record the public source class and version/date/ref used to confirm it, such as
+public `ncode` CLI output, public release notes, public Noumena documentation, or
+local-only `ncode` behavior pointed at mock endpoints. Do not run authenticated
+`ncode` commands, open real Noumena authorization URLs, exchange or refresh real
+tokens, call real models, inspect private opencode internals, or paste raw logs.
+If a field is only visible through those blocked paths, leave it unverified and
+keep the release decision explicit. Any separately approved real-service check
+belongs in its dedicated evidence section, not in defaults provenance.
+
 ## OAuth Release-Scope Decision Prep
 
 The current first-release OAuth scope decision is recorded in

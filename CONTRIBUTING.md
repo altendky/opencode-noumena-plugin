@@ -72,6 +72,10 @@ OAuth/model endpoints only. Summarize pass/fail status and concise package-file
 summaries in the release-prep evidence packet; keep raw logs and npm JSON out of
 PR bodies and release notes.
 
+Defaults rechecks must use only public `ncode` or Noumena surfaces and local-only
+mock observations. Do not run authenticated `ncode` commands, contact Noumena, or
+inspect private opencode internals for release-prep provenance.
+
 ## Licensing
 
 The license is `MIT OR Apache-2.0`.

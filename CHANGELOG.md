@@ -99,6 +99,9 @@ once releases begin.
   no-publish workflow guardrails.
 - Release-prep evidence fields for the `@opencode-ai/plugin` peer dependency
   range rationale before first publish.
+- Defaults-recheck reviewer checklist for public-surface-only provenance, local
+  mock observations, unverified-field handling, separated real-service evidence,
+  and no-secrets summaries.
 
 ### Changed
 
@@ -145,3 +148,6 @@ once releases begin.
   deferred/non-blocking, and resolved status.
 - Narrowed the `@opencode-ai/plugin` peer dependency to `>=1.15.13 <2.0.0`
   based on public package type evidence and added a release-audit guard for it.
+- Tightened contributor and release guidance so defaults rechecks cannot rely on
+  authenticated `ncode` commands, real Noumena traffic, private opencode
+  internals, or raw logs.

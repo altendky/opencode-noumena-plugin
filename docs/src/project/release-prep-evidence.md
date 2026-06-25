@@ -390,7 +390,7 @@ request headers, raw real-service responses, or full logs.
 | ------- | ------ |
 | Public surface inspected | `N/A` |
 | Surface version/date | `N/A` |
-| Real Noumena traffic sent | `No` unless explicitly approved. |
+| Real Noumena traffic sent | `No`; approved real-service checks belong in dedicated approval sections, not defaults provenance. |
 | Private opencode internals inspected | `No` |
 | Provider base URL | `N/A` |
 | OAuth authorize URL | `N/A` |
@@ -405,6 +405,23 @@ request headers, raw real-service responses, or full logs.
 Use public `ncode` behavior or public Noumena documentation for this recheck.
 Do not inspect private opencode internals.
 
+Defaults recheck reviewer checklist:
+
+- Each confirmed default names a public source plus a version, date, tag, release,
+  or documentation URL.
+- `ncode` observations are limited to unauthenticated user-visible output or
+  local-only mock endpoints under temporary config and auth roots.
+- Any `ncode` command that would authenticate, open a real Noumena authorization
+  URL, exchange a token, refresh a token, or call a model is out of scope unless
+  every Noumena endpoint is replaced by a local mock.
+- Fields that cannot be confirmed from public sources stay `N/A` or
+  `Unverified`; do not infer them from private source code, raw network traces,
+  or successful mock behavior.
+- Pricing stays `Unknown pricing` unless an official public Noumena pricing
+  source is linked.
+- Evidence records command class and summarized result only, not raw logs,
+  tokens, authorization codes, request headers, local paths, or secrets.
+
 Use this section to record where each default came from, not to prove live
 service acceptance. Acceptable provenance is limited to public and low-risk
 surfaces:
@@ -417,7 +434,8 @@ surfaces:
 
 Do not use private opencode internals, unpublished source paths, raw network
 traces, real OAuth redirects, real token exchanges, or real model requests as
-defaults provenance unless explicit real-service approval exists. If the only
+defaults provenance. Approved real-service checks, if any, belong in the
+dedicated approval sections instead of the defaults recheck. If the only
 available public surface requires authentication or Noumena traffic, leave the
 affected row `N/A` and keep the release blocked or document that specific field
 as unverified.

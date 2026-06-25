@@ -55,7 +55,7 @@ CLI versions.
 
 Open before first publish:
 
-- Confirm implemented defaults still match actual `ncode` behavior.
+- Confirm implemented defaults still match public `ncode` or Noumena surfaces.
 - Confirm the draft first-release compatibility shape: a docs-only exact
   tested-version set for pinned released `opencode-ai` versions that pass
   release-prep CI.
