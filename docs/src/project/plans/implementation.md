@@ -283,19 +283,24 @@ local release-prep evidence.
 The GitHub Actions workflow now writes no-secrets Step Summary evidence for the
 docs job and for each compatibility-matrix job so the release-prep packet can be
 filled from summarized CI status rather than raw logs. The docs summary now
-records Markdown lint along with mdBook build/test status, and each matrix
-summary records a concise package file summary from `pack:dry-run`. The workflow
-actions are now pinned to full commit SHAs, with comments recording the source
-tags, so release-prep evidence does not depend on mutable action references.
+records Markdown lint, mdBook build/test status, and release-candidate guardrails
+for package version, package name, `private: true`, `engines.opencode`, tag,
+publish route, and publish approval; each matrix summary records a concise package
+file summary from `pack:dry-run`. The workflow actions are now pinned to full
+commit SHAs, with comments recording the source tags, so release-prep evidence
+does not depend on mutable action references.
 CI and local docs checks now include a local-only release-readiness audit that
-verifies the temporary `private: true` guard remains present, `engines.opencode`
-remains absent, release-prep docs mention the evidence skeleton, workflow action
-references stay pinned to full commit SHAs, the CI release-audit and package
-file-summary evidence rows remain visible, and no publish workflow has been
-enabled. Contributor documentation now mirrors the release-readiness guardrails:
-checks stay local-only and mock-only, release evidence uses summaries instead of
-raw logs, `private: true` remains present, `engines.opencode` remains absent, and
-publishing workflow fields stay disabled unless explicit publish approval exists.
+verifies the package version remains `0.0.0`, the package name remains
+`opencode-noumena-plugin`, the temporary `private: true` guard remains present,
+`engines.opencode` remains absent, release-prep docs mention the evidence skeleton
+and release-candidate fields, workflow action references stay pinned to full
+commit SHAs, the CI release-candidate, release-audit, and package file-summary
+evidence rows remain visible, and no publish workflow has been enabled.
+Contributor documentation now mirrors the release-readiness guardrails: checks
+stay local-only and mock-only, release evidence uses summaries instead of raw logs,
+the package version/name remain unresolved, `private: true` remains present,
+`engines.opencode` remains absent, and publishing workflow fields stay disabled
+unless explicit publish approval exists.
 Open release-prep questions are now triaged by blocker, approval-only,
 deferred/non-blocking, and resolved status. Package metadata now narrows the
 `@opencode-ai/plugin` peer dependency to `>=1.15.13 <2.0.0` because public

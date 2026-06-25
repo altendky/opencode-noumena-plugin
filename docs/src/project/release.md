@@ -110,11 +110,12 @@ lint, the release-readiness audit, and `mdbook build docs` plus
 `mdbook test docs`, so docs breakages are covered outside the opencode
 compatibility matrix. The docs job and each
 compatibility-matrix job write a no-secrets GitHub Step Summary with
-release-prep evidence rows, including Markdown lint, the release-readiness audit,
-the per-version mock smoke, tarball install/import, engine-field, and pack-check
-results plus a concise package file-summary row. The workflow actions are pinned
-to full commit SHAs, with comments recording the resolved source tags, to avoid
-mutable action references in release evidence. PR, push, and manual CI runs
+release-prep evidence rows, including Markdown lint, release-candidate guardrails,
+the release-readiness audit, the per-version mock smoke, tarball install/import,
+engine-field, and pack-check results plus a concise package file-summary row. The
+workflow actions are pinned to full commit SHAs, with comments recording the
+resolved source tags, to avoid mutable action references in release evidence. PR,
+push, and manual CI runs
 default to the current proposed pinned pre-publish matrix: `1.15.13`, `1.16.2`,
 `1.17.8`, and `1.17.9`. The dry-run packaging step now asserts the intended
 package file set: `dist/`, README, changelog, licenses, and `package.json`, with
@@ -144,6 +145,8 @@ Expected evidence:
 - CI run URL for the default pinned compatibility matrix on the release-prep PR.
 - Confirmation that workflow actions used for release checks are pinned to full
   commit SHAs.
+- Release-candidate guardrail rows for package version, package name, `private:
+  true`, `engines.opencode`, proposed tag, publish route, and publish approval.
 - Per-version CI job results for each default pinned `opencode-ai` version,
   including mock smoke, tarball install/import, and engine-field probe status.
 - Exact pinned `opencode-ai` versions used for any additional manual-dispatch CI
@@ -175,14 +178,16 @@ Evidence must not include tokens, API keys, refresh tokens, authorization codes,
 or real Noumena request details.
 
 The local release-readiness audit is a guardrail, not publish approval. It checks
-that `private: true` remains present, `engines.opencode` remains absent, release
-docs still point at the evidence skeleton, the documentation job installs the
-pinned mise Node tool before npm-based checks, workflow action references stay
-pinned to full commit SHAs in both `uses:` and inline `- uses:` step syntax, CI
-still exposes the release-readiness audit and package file-summary evidence rows,
-the `@opencode-ai/plugin` peer range remains `>=1.15.13 <2.0.0`, and no workflow
-contains publish commands, publish tokens, OIDC publish permissions, tag triggers,
-or publish-like workflow filenames.
+that the package version remains `0.0.0`, the package name remains
+`opencode-noumena-plugin`, `private: true` remains present,
+`engines.opencode` remains absent, release docs still point at the evidence
+skeleton and release-candidate fields, the documentation job installs the pinned
+mise Node tool before npm-based checks, workflow action references stay pinned to
+full commit SHAs in both `uses:` and inline `- uses:` step syntax, CI still
+exposes the release-candidate guardrails, release-readiness audit, and package
+file-summary evidence rows, the `@opencode-ai/plugin` peer range remains
+`>=1.15.13 <2.0.0`, and no workflow contains publish commands, publish tokens,
+OIDC publish permissions, tag triggers, or publish-like workflow filenames.
 
 ## Defaults Recheck Provenance
 

@@ -70,7 +70,7 @@ local artifacts only; link summarized CI runs or Step Summaries instead.
 | `mise exec -- npm run test:compat:pinned` | `<pass/fail/N/A>` | Exact pinned versions only. |
 | `mise exec -- npm run test:engines` | `<pass/fail/N/A>` | Public engine-field probe only. |
 | `mise exec -- npm run pack:dry-run` | `<pass/fail/N/A>` | Run after build; do not run in parallel with build. |
-| `mise exec -- npm run release:audit` | `<pass/fail/N/A>` | Local-only audit for `private: true`, absent `engines.opencode`, narrowed `@opencode-ai/plugin` peer range, evidence docs, docs-job Node setup, full-SHA workflow action pins, the CI release-audit and package file-summary evidence rows, and disabled publishing. |
+| `mise exec -- npm run release:audit` | `<pass/fail/N/A>` | Local-only audit for the unresolved package version/name, `private: true`, absent `engines.opencode`, narrowed `@opencode-ai/plugin` peer range, release-candidate evidence docs, docs-job Node setup, full-SHA workflow action pins, the CI release-candidate, release-audit, and package file-summary evidence rows, and disabled publishing. |
 | `mise exec -- mdbook build docs && mise exec -- mdbook test docs` | `<pass/fail/N/A>` | Documentation only. |
 
 ## Package Contents
@@ -214,16 +214,18 @@ Default pinned matrix results:
 
 CI evidence should link the GitHub Actions run for the release-prep PR and use
 the workflow's GitHub Step Summaries for docs and per-version matrix results. The
-docs summary should include Markdown lint plus mdBook build/test status. Each
+docs summary should include Markdown lint, mdBook build/test status, and the
+release-candidate guardrail rows for package version, package name, `private:
+true`, `engines.opencode`, proposed tag, publish route, and publish approval. Each
 matrix summary should include the concise package file-summary row emitted by the
 dry-run pack verifier. Manual dispatch evidence is optional and should list exact
 pinned released `opencode-ai` versions if it differs from the default matrix.
 Fill each default matrix row from CI job summaries before using the matrix as
 support evidence. Record whether CI actions are pinned to immutable commit SHAs,
 not mutable major version tags, whether the documentation Step Summary still
-exposes the release-readiness audit row, and whether the matrix Step Summaries
-still expose the package file-summary row. Do not paste raw logs into the
-evidence packet.
+exposes the release-candidate guardrails and release-readiness audit row, and
+whether the matrix Step Summaries still expose the package file-summary row. Do
+not paste raw logs into the evidence packet.
 
 ## Local Evidence
 
@@ -237,7 +239,7 @@ evidence packet.
 | `mise exec -- npm run test:compat:pinned` | `N/A` | Use exact pinned versions only. |
 | `mise exec -- npm run test:engines` | `N/A` | Public engine-field probe only. |
 | `mise exec -- npm run pack:dry-run` | `N/A` | Run after build; do not run in parallel with build. |
-| `mise exec -- npm run release:audit` | `N/A` | Local-only audit for `private: true`, absent `engines.opencode`, narrowed `@opencode-ai/plugin` peer range, evidence docs, docs-job Node setup, full-SHA workflow action pins, the CI release-audit and package file-summary evidence rows, and disabled publishing. |
+| `mise exec -- npm run release:audit` | `N/A` | Local-only audit for the unresolved package version/name, `private: true`, absent `engines.opencode`, narrowed `@opencode-ai/plugin` peer range, release-candidate evidence docs, docs-job Node setup, full-SHA workflow action pins, the CI release-candidate, release-audit, and package file-summary evidence rows, and disabled publishing. |
 | `mise exec -- mdbook build docs && mise exec -- mdbook test docs` | `N/A` | Documentation only. |
 
 Use isolated temporary roots for smoke and compatibility runs, for example under

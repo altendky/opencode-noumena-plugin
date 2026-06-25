@@ -45,6 +45,27 @@ function assertTextIncludes(text, needle, name, detail) {
 async function auditPackageMetadata() {
   const packageJson = JSON.parse(await readRepoText("package.json"));
 
+  if (packageJson.name === "opencode-noumena-plugin") {
+    recordPass(
+      "package name guard",
+      "package.json name remains opencode-noumena-plugin",
+    );
+  } else {
+    recordFailure(
+      "package name guard",
+      "package.json name must remain opencode-noumena-plugin until release approval records a replacement",
+    );
+  }
+
+  if (packageJson.version === "0.0.0") {
+    recordPass("package version guard", "package.json version remains 0.0.0");
+  } else {
+    recordFailure(
+      "package version guard",
+      "package.json version must remain 0.0.0 until explicit release approval chooses the first publish version",
+    );
+  }
+
   if (packageJson.private === true) {
     recordPass("private guard", "package.json private is true");
   } else {
@@ -123,6 +144,48 @@ async function auditDocs() {
     "## Release-Prep PR Body Skeleton",
     "evidence skeleton heading",
     "release-prep evidence includes a copyable skeleton",
+  );
+  assertTextIncludes(
+    evidence,
+    "| Package version | `0.0.0` or `N/A` until bumped |",
+    "release candidate package version field",
+    "release-prep evidence preserves the unresolved package-version field",
+  );
+  assertTextIncludes(
+    evidence,
+    "| Proposed tag | `vX.Y.Z` or `N/A` |",
+    "release candidate tag field",
+    "release-prep evidence preserves the unresolved tag field",
+  );
+  assertTextIncludes(
+    evidence,
+    "| npm package name | `opencode-noumena-plugin` |",
+    "release candidate package name field",
+    "release-prep evidence preserves the current npm package name field",
+  );
+  assertTextIncludes(
+    evidence,
+    "| `private: true` guard | `Present` until explicit publish approval and release-prep removal |",
+    "release candidate private guard field",
+    "release-prep evidence preserves the private guard field",
+  );
+  assertTextIncludes(
+    evidence,
+    "| Publish route | `N/A` until explicit publish approval; preferred route is GitHub Actions OIDC trusted publishing |",
+    "release candidate publish route field",
+    "release-prep evidence keeps the publish route unresolved",
+  );
+  assertTextIncludes(
+    evidence,
+    "| Publish approval reference | `N/A` |",
+    "release candidate publish approval field",
+    "release-prep evidence keeps publish approval unresolved",
+  );
+  assertTextIncludes(
+    evidence,
+    "Release-candidate readiness checklist",
+    "release candidate checklist",
+    "release-prep evidence includes release-candidate guardrails",
   );
   assertTextIncludes(
     evidence,
@@ -222,6 +285,12 @@ async function auditDocs() {
     "Keep the `@opencode-ai/plugin` peer range at `>=1.15.13 <2.0.0`",
     "CONTRIBUTING peer guard guidance",
     "CONTRIBUTING preserves the narrowed public-plugin peer range",
+  );
+  assertTextIncludes(
+    contributing,
+    "Before publish approval, leave release-candidate evidence unresolved",
+    "CONTRIBUTING release candidate guidance",
+    "CONTRIBUTING preserves unresolved release-candidate guardrails",
   );
   assertTextIncludes(
     contributing,
@@ -554,6 +623,48 @@ async function auditWorkflows() {
     '$GITHUB_STEP_SUMMARY',
     "CI step summary target",
     "CI writes release evidence into GitHub Step Summary",
+  );
+  assertTextIncludes(
+    ciWorkflow,
+    'echo "| Package version | ${package_version} |"',
+    "CI package version evidence row",
+    "docs Step Summary exposes the package version release-candidate row",
+  );
+  assertTextIncludes(
+    ciWorkflow,
+    'echo "| npm package name | ${package_name} |"',
+    "CI package name evidence row",
+    "docs Step Summary exposes the package name release-candidate row",
+  );
+  assertTextIncludes(
+    ciWorkflow,
+    'echo "| Private guard | ${private_guard} |"',
+    "CI private guard evidence row",
+    "docs Step Summary exposes the private guard release-candidate row",
+  );
+  assertTextIncludes(
+    ciWorkflow,
+    'echo "| engines.opencode | ${opencode_engine} |"',
+    "CI opencode engine evidence row",
+    "docs Step Summary exposes the opencode engine release-candidate row",
+  );
+  assertTextIncludes(
+    ciWorkflow,
+    'echo "| Proposed tag | N/A; no tag selected |"',
+    "CI proposed tag evidence row",
+    "docs Step Summary keeps the proposed tag unresolved",
+  );
+  assertTextIncludes(
+    ciWorkflow,
+    'echo "| Publish route | N/A; no publishing workflow enabled |"',
+    "CI publish route evidence row",
+    "docs Step Summary keeps the publish route unresolved",
+  );
+  assertTextIncludes(
+    ciWorkflow,
+    'echo "| Publish approval reference | N/A |"',
+    "CI publish approval evidence row",
+    "docs Step Summary keeps publish approval unresolved",
   );
 
   recordPass(

@@ -55,6 +55,11 @@ jobs:
       - name: Write documentation evidence summary
         if: always()
         run: |
+          package_version="$(node -e 'const p = require("./package.json"); process.stdout.write(p.version ?? "")')"
+          package_name="$(node -e 'const p = require("./package.json"); process.stdout.write(p.name ?? "")')"
+          private_guard="$(node -e 'const p = require("./package.json"); process.stdout.write(p.private === true ? "Present" : "Missing")')"
+          opencode_engine="$(node -e 'const p = require("./package.json"); process.stdout.write(Object.hasOwn(p.engines ?? {}, "opencode") ? String(p.engines.opencode) : "Absent")')"
+
           {
             echo "## Documentation Evidence"
             echo
@@ -64,6 +69,18 @@ jobs:
             echo "| Release-readiness audit | ${{ steps.release_audit.outcome }} |"
             echo "| mdBook build | ${{ steps.docs_build.outcome }} |"
             echo "| mdBook test | ${{ steps.docs_test.outcome }} |"
+            echo
+            echo "## Release Candidate Guardrails"
+            echo
+            echo "| Field | Value |"
+            echo "| ----- | ----- |"
+            echo "| Package version | ${package_version} |"
+            echo "| npm package name | ${package_name} |"
+            echo "| Private guard | ${private_guard} |"
+            echo "| engines.opencode | ${opencode_engine} |"
+            echo "| Proposed tag | N/A; no tag selected |"
+            echo "| Publish route | N/A; no publishing workflow enabled |"
+            echo "| Publish approval reference | N/A |"
           } >> "$GITHUB_STEP_SUMMARY"
 
   checks:
