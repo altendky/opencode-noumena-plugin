@@ -13,6 +13,7 @@ summarized in the first release-prep packet and release notes.
 | Should `engines.opencode` be added? | Open. Keep it absent until the release-prep decision intentionally chooses a range and advisory/enforced semantics. | [Release gates](release.md#pre-publish-gates) and [compatibility wording drafts](release-prep-evidence.md#compatibility-decision). |
 | What are the official Kimi pricing fields, if any? | Open. Keep pricing unknown or omitted unless an official public source is found. | [Defaults recheck](release-prep-evidence.md#defaults-recheck) and [release notes draft](release-prep-evidence.md#release-notes-draft). |
 | Should the npm package stay unscoped or move under a future scope? | Open. Package metadata is currently unscoped; release approval should confirm the final package name before publish. | [Release candidate evidence](release-prep-evidence.md#release-candidate). |
+| Are the package version, tag, and publish route approved? | Open. `package.json` remains `0.0.0`, no tag is selected, no publishing workflow is enabled, and `private: true` remains present until explicit release and publish approval. | [Release candidate evidence](release-prep-evidence.md#release-candidate) and [release flow](release.md#release-flow). |
 
 ## Approval-Only Real-Service Questions
 

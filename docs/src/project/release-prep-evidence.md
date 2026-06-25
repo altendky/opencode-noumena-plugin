@@ -178,6 +178,17 @@ Defaults recheck provenance: On YYYY-MM-DD, defaults were rechecked against <pub
 | Publish route | `N/A` until explicit publish approval; preferred route is GitHub Actions OIDC trusted publishing |
 | Publish approval reference | `N/A` |
 
+Release-candidate readiness checklist:
+
+- Keep `Package version` at `0.0.0` or `N/A` until the release-prep PR
+  intentionally bumps it and chooses the matching tag.
+- Keep `npm package name` as `opencode-noumena-plugin` unless release approval
+  records a scoped or renamed replacement before publish.
+- Keep `Publish route` and `Publish approval reference` as `N/A` until explicit
+  publish approval; no publishing workflow is enabled yet.
+- Keep `private: true` present unless the same approved release-prep change
+  removes it for publish.
+
 ## CI Evidence
 
 | Evidence | Result |

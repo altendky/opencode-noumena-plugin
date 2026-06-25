@@ -55,6 +55,11 @@ not add a publishing workflow, tag-triggered publish step, `NPM_TOKEN`,
 `NODE_AUTH_TOKEN`, or `id-token: write` permission without explicit publish
 approval.
 
+Before publish approval, leave release-candidate evidence unresolved: keep
+`package.json` at version `0.0.0`, keep the npm package name
+`opencode-noumena-plugin` unless approval chooses a replacement, leave the publish
+route and approval reference as `N/A`, and do not select a `v*` tag.
+
 Use these checks for release-prep evidence before opening or updating a
 release-prep PR:
 

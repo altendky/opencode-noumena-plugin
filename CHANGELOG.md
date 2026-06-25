@@ -102,6 +102,8 @@ once releases begin.
 - Defaults-recheck reviewer checklist for public-surface-only provenance, local
   mock observations, unverified-field handling, separated real-service evidence,
   and no-secrets summaries.
+- Release-candidate evidence guidance for package version, final npm package
+  name, publish route, publish approval, and tag selection before first publish.
 
 ### Changed
 
