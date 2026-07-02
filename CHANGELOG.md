@@ -104,6 +104,9 @@ once releases begin.
   and no-secrets summaries.
 - Release-candidate evidence guidance for package version, final npm package
   name, publish route, publish approval, and tag selection before first publish.
+- Release-readiness documentation for the pinned compatibility matrix drift guard
+  covering the package script, CI defaults/manual fallback, README, and evidence
+  packet.
 - CI documentation Step Summary rows and release-audit guards for evidence-packet
   alignment covering package contents, compatibility decision readiness, OAuth
   scope decision readiness, and release notes readiness.

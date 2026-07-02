@@ -287,7 +287,9 @@ the package version remains `0.0.0`, the package name remains
 `opencode-noumena-plugin`, `private: true` is still present,
 `engines.opencode` is absent, release-prep docs mention the evidence skeleton and
 release-candidate fields, workflow action references stay pinned to full commit
-SHAs, the `@opencode-ai/plugin` peer range remains narrowed to
+SHAs, the pinned compatibility matrix stays aligned across `test:compat:pinned`,
+CI defaults, the manual-dispatch fallback, README wording, and the evidence
+packet, the `@opencode-ai/plugin` peer range remains narrowed to
 `>=1.15.13 <2.0.0`, CI still exposes the release-candidate, release-audit, and
 package file-summary evidence rows, and no publish workflow is enabled. The smoke
 suite uses temporary opencode config/auth storage, local mock OAuth and model

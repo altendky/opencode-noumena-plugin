@@ -74,7 +74,7 @@ local artifacts only; link summarized CI runs or Step Summaries instead.
 | `mise exec -- npm run test:compat:pinned` | `<pass/fail/N/A>` | Exact pinned versions only. |
 | `mise exec -- npm run test:engines` | `<pass/fail/N/A>` | Public engine-field probe only. |
 | `mise exec -- npm run pack:dry-run` | `<pass/fail/N/A>` | Run after build; do not run in parallel with build. |
-| `mise exec -- npm run release:audit` | `<pass/fail/N/A>` | Local-only audit for the unresolved package version/name, `private: true`, absent `engines.opencode`, narrowed `@opencode-ai/plugin` peer range, release-candidate evidence docs, docs-job Node setup, full-SHA workflow action pins, the CI release-candidate, release-audit, and package file-summary evidence rows, and disabled publishing. |
+| `mise exec -- npm run release:audit` | `<pass/fail/N/A>` | Local-only audit for the unresolved package version/name, `private: true`, absent `engines.opencode`, narrowed `@opencode-ai/plugin` peer range, release-candidate evidence docs, pinned compatibility matrix alignment, docs-job Node setup, full-SHA workflow action pins, the CI release-candidate, release-audit, and package file-summary evidence rows, and disabled publishing. |
 | `mise exec -- mdbook build docs && mise exec -- mdbook test docs` | `<pass/fail/N/A>` | Documentation only. |
 
 ## Package Contents
@@ -236,7 +236,10 @@ are pinned to immutable commit SHAs, not mutable major version tags, whether the
 documentation Step Summary still exposes the release-candidate guardrails,
 release-readiness audit row, and evidence-packet alignment rows, and whether the
 matrix Step Summaries still expose the package file-summary row. Do not paste raw
-logs into the evidence packet.
+logs into the evidence packet. Since `ce2e457`, the local release-readiness audit
+also checks that the pinned compatibility matrix stays aligned across
+`package.json` `test:compat:pinned`, CI defaults, the manual-dispatch fallback,
+README wording, and this evidence packet.
 
 ## Local Evidence
 
@@ -250,7 +253,7 @@ logs into the evidence packet.
 | `mise exec -- npm run test:compat:pinned` | `N/A` | Use exact pinned versions only. |
 | `mise exec -- npm run test:engines` | `N/A` | Public engine-field probe only. |
 | `mise exec -- npm run pack:dry-run` | `N/A` | Run after build; do not run in parallel with build. |
-| `mise exec -- npm run release:audit` | `N/A` | Local-only audit for the unresolved package version/name, `private: true`, absent `engines.opencode`, narrowed `@opencode-ai/plugin` peer range, release-candidate evidence docs, docs-job Node setup, full-SHA workflow action pins, the CI release-candidate, release-audit, and package file-summary evidence rows, and disabled publishing. |
+| `mise exec -- npm run release:audit` | `N/A` | Local-only audit for the unresolved package version/name, `private: true`, absent `engines.opencode`, narrowed `@opencode-ai/plugin` peer range, release-candidate evidence docs, pinned compatibility matrix alignment, docs-job Node setup, full-SHA workflow action pins, the CI release-candidate, release-audit, and package file-summary evidence rows, and disabled publishing. |
 | `mise exec -- mdbook build docs && mise exec -- mdbook test docs` | `N/A` | Documentation only. |
 
 Use isolated temporary roots for smoke and compatibility runs, for example under

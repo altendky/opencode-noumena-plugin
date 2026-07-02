@@ -51,7 +51,9 @@ Keep `package.json` `private: true` present and keep `engines.opencode` absent
 unless an approved release-prep change intentionally changes those fields.
 Keep the `@opencode-ai/plugin` peer range at `>=1.15.13 <2.0.0` unless an
 approved release-prep change records different public plugin-surface evidence. Do
-not add a publishing workflow, tag-triggered publish step, `NPM_TOKEN`,
+not let the pinned compatibility matrix drift across `test:compat:pinned`, CI
+defaults, the manual-dispatch fallback, README wording, or the evidence packet.
+Do not add a publishing workflow, tag-triggered publish step, `NPM_TOKEN`,
 `NODE_AUTH_TOKEN`, or `id-token: write` permission without explicit publish
 approval.
 

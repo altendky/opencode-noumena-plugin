@@ -294,8 +294,11 @@ verifies the package version remains `0.0.0`, the package name remains
 `opencode-noumena-plugin`, the temporary `private: true` guard remains present,
 `engines.opencode` remains absent, release-prep docs mention the evidence skeleton
 and release-candidate fields, workflow action references stay pinned to full
-commit SHAs, the CI release-candidate, release-audit, and package file-summary
-evidence rows remain visible, and no publish workflow has been enabled.
+commit SHAs, the pinned compatibility matrix stays aligned across
+`test:compat:pinned`, CI defaults, the manual-dispatch fallback, README wording,
+and the evidence packet, the CI release-candidate, release-audit, and package
+file-summary evidence rows remain visible, and no publish workflow has been
+enabled.
 Contributor documentation now mirrors the release-readiness guardrails: checks
 stay local-only and mock-only, release evidence uses summaries instead of raw logs,
 the package version/name remain unresolved, `private: true` remains present,
