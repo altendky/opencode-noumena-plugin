@@ -243,20 +243,32 @@ also checks that the pinned compatibility matrix stays aligned across
 `package.json` `test:compat:pinned`, CI defaults, the manual-dispatch fallback,
 README wording, and this evidence packet.
 
+As of 2026-07-02, CI evidence remains `N/A` because this snapshot was collected
+locally only. No CI run, GitHub Step Summary, manual-dispatch matrix, or
+publish-path evidence was collected locally.
+
 ## Local Evidence
+
+Local-only evidence snapshot collected on 2026-07-02 from clean commit `3cf3bb5`.
+Commands used dependency-satisfied local tooling through `mise exec`; no
+network/authenticated commands were intentionally run, no publishing was enabled
+or attempted, no private opencode internals were used, and no real Noumena
+traffic, OAuth/token exchange, or model requests were sent. Mock smoke evidence
+uses local mocks and the current PATH `opencode` only.
 
 | Command | Result | Notes |
 | ------- | ------ | ----- |
-| `mise exec -- markdownlint-cli2 "**/*.md"` | `N/A` | Documentation style only. |
-| `mise exec -- npm run build` | `N/A` | |
-| `mise exec -- npm run typecheck` | `N/A` | |
-| `mise exec -- npm test` | `N/A` | |
-| `mise exec -- npm run test:smoke` | `N/A` | Use only local mock endpoints; includes tarball install/import. |
-| `mise exec -- npm run test:compat:pinned` | `N/A` | Use exact pinned versions only. |
-| `mise exec -- npm run test:engines` | `N/A` | Public engine-field probe only. |
-| `mise exec -- npm run pack:dry-run` | `N/A` | Run after build; do not run in parallel with build. |
-| `mise exec -- npm run release:audit` | `N/A` | Local-only audit for the unresolved package version/name, `private: true`, absent `engines.opencode`, narrowed `@opencode-ai/plugin` peer range, release-candidate evidence docs, pinned compatibility matrix alignment, docs-job Node setup, full-SHA workflow action pins, the CI release-candidate, release-audit, and package file-summary evidence rows, and disabled publishing. |
-| `mise exec -- mdbook build docs && mise exec -- mdbook test docs` | `N/A` | Documentation only. |
+| `mise exec -- npm run release:audit` | `Pass` | Local-only audit preserved the unresolved package version/name, `private: true`, absent `engines.opencode`, narrowed `@opencode-ai/plugin` peer range, release-candidate evidence docs, pinned compatibility matrix alignment, docs-job Node setup, full-SHA workflow action pins, CI evidence rows, package file-summary evidence row, and disabled publishing. |
+| `mise exec -- npm run build` | `Pass` | Built compiled output under `dist/`. |
+| `mise exec -- npm run typecheck` | `Pass` | TypeScript typecheck passed. |
+| `mise exec -- npm test` | `Pass` | Vitest suite passed: 5 files, 60 tests. |
+| `mise exec -- npm run test:smoke` | `Pass` | Local mocks/current PATH `opencode` only; includes local and packed external plugin loading, tarball import, API-key/OAuth mock flows, and mock token refresh. |
+| `mise exec -- npm run test:engines` | `Pass` | Public engine-field probe only; observed current PATH `opencode` loading the compatible fixture and not loading the incompatible fixture. |
+| `mise exec -- npm run pack:dry-run` | `Pass` | Verified the intended package file set after build; summary recorded below without raw npm JSON/logs. |
+| `mise exec -- markdownlint-cli2 "**/*.md"` | `Pass` | Documentation style passed for 15 Markdown files. |
+| `mise exec -- mdbook build docs` | `Pass` | Documentation build passed locally. |
+| `mise exec -- mdbook test docs` | `Pass` | Documentation tests passed locally. |
+| `mise exec -- npm run test:compat:pinned` | `Deferred / not run` | Intentionally skipped because it may install or download pinned `opencode-ai` packages. |
 
 Use isolated temporary roots for smoke and compatibility runs, for example under
 `${TMPDIR:-/tmp}/agents/`. Summarize the result and artifact policy only. The
@@ -268,13 +280,21 @@ artifacts for diagnosis without pasting raw logs.
 
 | Expected package content | Result |
 | ------------------------ | ------ |
-| `dist/` compiled JavaScript and declarations | `N/A` |
-| `README.md` | `N/A` |
-| `CHANGELOG.md` | `N/A` |
-| `LICENSE-MIT` | `N/A` |
-| `LICENSE-APACHE` | `N/A` |
-| `package.json` | `N/A` |
-| No extra top-level files | `N/A` |
+| `dist/` compiled JavaScript and declarations | `Present`: 12 compiled JavaScript/declaration files. |
+| `README.md` | `Present` |
+| `CHANGELOG.md` | `Present` |
+| `LICENSE-MIT` | `Present` |
+| `LICENSE-APACHE` | `Present` |
+| `package.json` | `Present` |
+| No extra top-level files | `Yes`: package summary lists only README, changelog, licenses, package metadata, and `dist/` files. |
+
+2026-07-02 local `pack:dry-run` summary: package
+`opencode-noumena-plugin@0.0.0` verified 17 files. The package includes
+`README.md`, `CHANGELOG.md`, `LICENSE-MIT`, `LICENSE-APACHE`, `package.json`,
+and compiled `dist/` JavaScript/declaration files for config, headers, index,
+OAuth, plugin, and provider modules. The concise summary did not include `src/`,
+`test/`, `docs/`, `.github/`, `scripts/`, `node_modules`, or local artifact
+files.
 
 Record the CI `Package file summary` row or local `npm pack --dry-run`
 package-file summary, not the full npm output. Tarball install/import evidence
