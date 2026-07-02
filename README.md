@@ -174,11 +174,12 @@ tarball does not export `AuthHook` or `Config`, while public `1.15.13`,
 `PluginInput.client`, and OAuth result fields used here. Release-prep CI still
 chooses the exact documented CLI versions.
 The current first-release support-policy draft is a docs-only exact
-tested-version set: list the pinned released `opencode-ai` versions that pass
-release-prep CI, state that compatibility is documented rather than
-package-manager-enforced, and keep `engines.opencode` absent. This draft is not a
-support declaration until CI evidence exists and the release-prep decision packet
-approves the exact wording.
+tested-version set for `opencode-ai` `1.15.13`, `1.16.2`, `1.17.8`, and
+`1.17.9`: compatibility would be documented for those versions and not enforced
+by package metadata. Keep `engines.opencode` absent unless a later explicit
+release-prep decision adds an intentional range. This draft is not a final
+support declaration until release-prep CI evidence exists and the release-prep
+decision packet approves the exact wording.
 Current local smoke coverage has been run against the development opencode CLI
 available in this workspace, observed as `0.0.0-dev-202606182233`.
 Repository CI is configured to install and smoke-test against the proposed pinned
@@ -193,8 +194,9 @@ Mock-only compatibility smoke passed locally as one full pinned batch on
 - `opencode-ai@1.17.8`
 - `opencode-ai@1.17.9`
 
-This is release-readiness evidence, not a declared support range, until the
-minimum version and compatibility policy are confirmed.
+This is release-readiness evidence, not a declared support range or minimum
+supported version, until release-prep CI evidence and approval finalize the
+compatibility wording.
 
 Local public engine-field probes on 2026-06-21 found version-dependent behavior:
 the workspace development opencode CLI loaded both a compatible fixture and an

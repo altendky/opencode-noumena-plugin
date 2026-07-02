@@ -113,6 +113,9 @@ once releases begin.
 
 ### Changed
 
+- Aligned README and release-notes draft compatibility wording around the exact
+  docs-only tested-version set for `opencode-ai` `1.15.13`, `1.16.2`, `1.17.8`,
+  and `1.17.9`, while keeping final support approval pending.
 - Updated the README from planned wording to current usage, compatibility status,
   auth modes, smoke coverage, and known release-readiness gaps.
 - Made compatibility smoke failures identify the tested `opencode-ai` version and
