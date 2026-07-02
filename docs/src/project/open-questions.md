@@ -21,7 +21,7 @@ summarized in the first release-prep packet and release notes.
 | -------- | -------------- | ------------- |
 | Does Noumena accept explicit loopback IP redirect URIs such as `http://127.0.0.1:<port>/callback` and `http://[::1]:<port>/callback`? | Not run. Requires explicit real-service approval. If not completed, first-release notes must say browser OAuth is local/mock-verified only and real redirect allowlist behavior is unverified. | [Redirect allowlist evidence](release-prep-evidence.md#redirect-allowlist-evidence). |
 | Has the real Noumena token endpoint been verified for stored OAuth refresh? | Not run. Requires explicit real-service approval. Current coverage is local/mock-only. | [OAuth release-scope decision prep](release.md#oauth-release-scope-decision-prep). |
-| Has actual browser opening been verified outside mock OAuth completion? | Open public-surface question. Either add a local/mock-only public assertion or document opener behavior as delegated to opencode. Do not inspect private internals. | [Browser opening evidence](release-prep-evidence.md#browser-opening-evidence). |
+| Has actual browser opening been verified outside mock OAuth completion? | Partially resolved for local/mock evidence only. Mock smoke proves user-visible authorization URL and callback behavior against a local mock issuer, but does not prove real OS browser launch and does not contact the real Noumena authorization endpoint. Keep opener behavior documented as delegated to opencode unless a public mock-only opener assertion is added. Do not inspect private internals. | [Browser opening evidence](release-prep-evidence.md#browser-opening-evidence). |
 
 ## Deferred Or Non-Blocking For The First Release
 

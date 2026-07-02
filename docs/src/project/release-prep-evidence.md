@@ -135,10 +135,12 @@ Pack summary review checklist:
 | Question | Release answer |
 | -------- | -------------- |
 | Public surface inspected | `N/A` |
-| User-visible authorization URL output | `N/A`: asserted by mock smoke, manually checked, or intentionally skipped |
+| User-visible authorization URL output | Mock smoke proves local-only user-visible authorization URL behavior against the mock OAuth issuer; no real Noumena authorization endpoint is contacted. |
+| Local callback behavior | Mock smoke proves local-only OAuth callback completion against the mock OAuth issuer. |
 | Mock-only opener assertion | `N/A`: not available, added, or intentionally skipped |
 | Manual local mock check | `N/A`: optional and local-only |
-| Real Noumena browser launch | `Not run` unless explicitly approved. |
+| Real OS browser launch | `Not run`; current smoke coverage does not prove that opencode launched an OS browser. |
+| Real Noumena authorization endpoint | `Not run`; do not launch or request a real Noumena authorization URL without explicit real-service approval. |
 | Release-note wording | `Actual browser opening is delegated to opencode's public OAuth flow.` |
 
 ## Redirect Allowlist Evidence
@@ -371,10 +373,12 @@ and callback behavior, not the opener implementation.
 | Question | Release answer |
 | -------- | -------------- |
 | Public surface inspected | `N/A` |
-| User-visible authorization URL output | `N/A`: asserted by mock smoke, manually checked, or intentionally skipped |
+| User-visible authorization URL output | Mock smoke proves local-only user-visible authorization URL behavior against the mock OAuth issuer; no real Noumena authorization endpoint is contacted. |
+| Local callback behavior | Mock smoke proves local-only OAuth callback completion against the mock OAuth issuer. |
 | Mock-only opener assertion | `N/A`: not available, added, or intentionally skipped |
 | Manual local mock check | `N/A`: optional and local-only |
-| Real Noumena browser launch | `Not run` unless explicitly approved. |
+| Real OS browser launch | `Not run`; current smoke coverage does not prove that opencode launched an OS browser. |
+| Real Noumena authorization endpoint | `Not run`; do not launch or request a real Noumena authorization URL without explicit real-service approval. |
 | Release-note wording | `Actual browser opening is delegated to opencode's public OAuth flow.` |
 
 Acceptable evidence is limited to public and non-invasive surfaces:
@@ -383,13 +387,15 @@ Acceptable evidence is limited to public and non-invasive surfaces:
   observing browser-opening behavior without private internals.
 - A local-only manual check against the mock OAuth issuer, using a disposable
   browser profile if a real browser is opened.
-- User-visible CLI output showing the authorization URL, which is already covered
-  by the mock smoke suite.
+- User-visible CLI output showing the local mock authorization URL, which is
+  already covered by the mock smoke suite.
 
 Do not inspect private opencode internals to find the opener implementation. Do
-not launch a real Noumena authorization URL without explicit real-service
-approval. If no public opener assertion is added before publish, keep the
-release-note limitation above.
+not launch a real Noumena authorization URL or contact the real Noumena
+authorization endpoint without explicit real-service approval. Current local mock
+smoke evidence proves the user-visible authorization URL and callback behavior;
+it does not prove real OS browser launch. If no public opener assertion is added
+before publish, keep the release-note limitation above.
 
 ## Redirect Allowlist Evidence
 

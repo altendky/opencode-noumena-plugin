@@ -36,6 +36,9 @@ Current local and mock-only coverage verifies:
 - Browser OAuth against a local mock authorize/token endpoint.
 - Expired stored OAuth token refresh against a local mock token endpoint.
 - Public external-plugin OAuth method discovery and callback persistence.
+- User-visible authorization URL and callback behavior for browser OAuth against
+  local mock endpoints only; this does not prove real OS browser launch or access
+  the real Noumena authorization endpoint.
 - Bounded local opencode route calls in smoke tests so route stalls fail with
   phase-specific timeout diagnostics.
 - Public tarball plugin loading with compatible and incompatible
