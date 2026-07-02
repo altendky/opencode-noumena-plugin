@@ -1,15 +1,100 @@
 import { describe, expect, it } from "vitest";
 import {
   findForbiddenWorkflowSignals,
+  findCiPinnedOpencodeCliVersionMatrices,
   findWorkflowUses,
+  hasPinnedOpencodeCliVersionSet,
   isLocalWorkflowUse,
   isPinnedActionUse,
   isPublishWorkflowFilename,
+  parsePinnedCompatScript,
+  pinnedOpencodeCliVersions,
 } from "../scripts/release-readiness-audit.mjs";
 
 const FULL_SHA = "34e114876b0b11c390a56381ad16ebd13914f8d5";
 
 describe("release-readiness workflow audit helpers", () => {
+  it("extracts the pinned compatibility versions from the package script", () => {
+    expect(
+      parsePinnedCompatScript(
+        "node scripts/compat-smoke.mjs 1.15.13 1.16.2 1.17.8 1.17.9",
+      ),
+    ).toEqual(pinnedOpencodeCliVersions);
+
+    expect(
+      parsePinnedCompatScript(
+        "node scripts/compat-smoke.mjs 1.15.13 1.16.2 1.17.8 1.17.10",
+      ),
+    ).not.toEqual(pinnedOpencodeCliVersions);
+  });
+
+  it("extracts pinned compatibility versions from CI defaults", () => {
+    const workflow = `
+name: CI
+on:
+  workflow_dispatch:
+    inputs:
+      opencode_cli_versions:
+        description: JSON array of opencode-ai versions to smoke-test.
+        required: false
+        default: '["1.15.13","1.16.2","1.17.8","1.17.9"]'
+jobs:
+  checks:
+    strategy:
+      matrix:
+        opencode_cli_version: \${{ fromJSON(github.event.inputs.opencode_cli_versions || '["1.15.13","1.16.2","1.17.8","1.17.9"]') }}
+`;
+
+    expect(findCiPinnedOpencodeCliVersionMatrices(workflow)).toEqual([
+      {
+        source: "workflow_dispatch opencode_cli_versions default",
+        versions: pinnedOpencodeCliVersions,
+      },
+      {
+        source: "matrix opencode_cli_versions fallback",
+        versions: pinnedOpencodeCliVersions,
+      },
+    ]);
+  });
+
+  it("exposes CI matrix drift in either default", () => {
+    const workflow = `
+name: CI
+on:
+  workflow_dispatch:
+    inputs:
+      opencode_cli_versions:
+        default: '["1.15.13","1.16.2","1.17.8","1.17.10"]'
+jobs:
+  checks:
+    strategy:
+      matrix:
+        opencode_cli_version: \${{ fromJSON(github.event.inputs.opencode_cli_versions || '["1.15.13","1.16.2","1.17.8","1.17.9"]') }}
+`;
+
+    expect(
+      findCiPinnedOpencodeCliVersionMatrices(workflow).map((matrix) =>
+        matrix.versions,
+      ),
+    ).toEqual([
+      ["1.15.13", "1.16.2", "1.17.8", "1.17.10"],
+      pinnedOpencodeCliVersions,
+    ]);
+  });
+
+  it("detects the documented pinned compatibility version set", () => {
+    expect(
+      hasPinnedOpencodeCliVersionSet(
+        "The matrix is `1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9`.",
+      ),
+    ).toBe(true);
+    expect(
+      hasPinnedOpencodeCliVersionSet(
+        "The matrix is `1.15.13`, `1.16.2`, `1.17.8`, and `1.17.10`.",
+      ),
+    ).toBe(false);
+  });
+
   it("finds workflow action uses and distinguishes full-SHA pins from mutable refs", () => {
     const workflow = `
 name: CI

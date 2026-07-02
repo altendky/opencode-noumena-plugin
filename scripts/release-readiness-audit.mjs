@@ -10,6 +10,13 @@ const repoRoot = path.resolve(
 const passes = [];
 const failures = [];
 
+export const pinnedOpencodeCliVersions = Object.freeze([
+  "1.15.13",
+  "1.16.2",
+  "1.17.8",
+  "1.17.9",
+]);
+
 function recordPass(name, detail) {
   passes.push({ name, detail });
 }
@@ -26,6 +33,29 @@ function normalizeWhitespace(value) {
   return value.replace(/\s+/gu, " ").trim();
 }
 
+function formatVersionList(versions) {
+  return versions.join(", ");
+}
+
+function sameVersions(actual, expected) {
+  return (
+    actual.length === expected.length &&
+    actual.every((version, index) => version === expected[index])
+  );
+}
+
+function recordPinnedMatrix(name, versions, detail) {
+  if (sameVersions(versions, pinnedOpencodeCliVersions)) {
+    recordPass(name, detail);
+    return;
+  }
+
+  recordFailure(
+    name,
+    `Expected pinned opencode CLI versions ${formatVersionList(pinnedOpencodeCliVersions)}; found ${formatVersionList(versions)}`,
+  );
+}
+
 async function readRepoText(relativePath) {
   return readFile(path.join(repoRoot, relativePath), "utf8");
 }
@@ -40,6 +70,79 @@ function assertTextIncludes(text, needle, name, detail) {
   }
 
   recordFailure(name, `Missing required text: ${needle}`);
+}
+
+function parseJsonStringArray(value, source) {
+  let parsed;
+
+  try {
+    parsed = JSON.parse(value);
+  } catch (error) {
+    throw new Error(`${source} must be a JSON array: ${error.message}`);
+  }
+
+  if (!Array.isArray(parsed) || parsed.some((item) => typeof item !== "string")) {
+    throw new Error(`${source} must be a JSON array of strings`);
+  }
+
+  return parsed;
+}
+
+export function parsePinnedCompatScript(script) {
+  const command = "node scripts/compat-smoke.mjs";
+  const trimmed = script.trim();
+
+  if (trimmed === command) {
+    return [];
+  }
+
+  if (!trimmed.startsWith(`${command} `)) {
+    return undefined;
+  }
+
+  return trimmed.slice(command.length).trim().split(/\s+/u);
+}
+
+export function findCiPinnedOpencodeCliVersionMatrices(workflow) {
+  const matrices = [];
+  const manualDefault = workflow.match(
+    /opencode_cli_versions:[\s\S]*?^\s*default:\s*(?<value>.+)$/mu,
+  );
+
+  if (manualDefault) {
+    matrices.push({
+      source: "workflow_dispatch opencode_cli_versions default",
+      versions: parseJsonStringArray(
+        unquoteYamlScalar(manualDefault.groups.value),
+        "workflow_dispatch opencode_cli_versions default",
+      ),
+    });
+  }
+
+  const matrixFallbacks = workflow.matchAll(
+    /fromJSON\(\s*github\.event\.inputs\.opencode_cli_versions\s*\|\|\s*'(?<json>[^']+)'\s*\)/gu,
+  );
+
+  for (const fallback of matrixFallbacks) {
+    matrices.push({
+      source: "matrix opencode_cli_versions fallback",
+      versions: parseJsonStringArray(
+        fallback.groups.json,
+        "matrix opencode_cli_versions fallback",
+      ),
+    });
+  }
+
+  return matrices;
+}
+
+export function hasPinnedOpencodeCliVersionSet(text) {
+  const normalized = normalizeWhitespace(text);
+
+  return [
+    "`1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9`",
+    "`1.15.13`, `1.16.2`, `1.17.8`, `1.17.9`",
+  ].some((needle) => normalized.includes(needle));
 }
 
 async function auditPackageMetadata() {
@@ -90,6 +193,22 @@ async function auditPackageMetadata() {
     recordFailure(
       "release audit script",
       "package.json must expose node scripts/release-readiness-audit.mjs as release:audit",
+    );
+  }
+
+  const pinnedCompatVersions = parsePinnedCompatScript(
+    packageJson.scripts?.["test:compat:pinned"] ?? "",
+  );
+  if (pinnedCompatVersions) {
+    recordPinnedMatrix(
+      "pinned compatibility script matrix",
+      pinnedCompatVersions,
+      "package.json test:compat:pinned matches the release-readiness matrix",
+    );
+  } else {
+    recordFailure(
+      "pinned compatibility script matrix",
+      "package.json must expose node scripts/compat-smoke.mjs with explicit pinned versions as test:compat:pinned",
     );
   }
 
@@ -250,6 +369,28 @@ async function auditDocs() {
     "plugin peer evidence",
     "release-prep evidence records public plugin peer-range rationale",
   );
+  if (hasPinnedOpencodeCliVersionSet(readme)) {
+    recordPass(
+      "README pinned compatibility matrix",
+      "README documents the current pinned opencode CLI matrix",
+    );
+  } else {
+    recordFailure(
+      "README pinned compatibility matrix",
+      `README must document pinned opencode CLI versions ${formatVersionList(pinnedOpencodeCliVersions)}`,
+    );
+  }
+  if (hasPinnedOpencodeCliVersionSet(evidence)) {
+    recordPass(
+      "evidence pinned compatibility matrix",
+      "release-prep evidence documents the current pinned opencode CLI matrix",
+    );
+  } else {
+    recordFailure(
+      "evidence pinned compatibility matrix",
+      `release-prep evidence must document pinned opencode CLI versions ${formatVersionList(pinnedOpencodeCliVersions)}`,
+    );
+  }
   assertTextIncludes(
     evidence,
     "Defaults recheck reviewer checklist",
@@ -612,6 +753,20 @@ async function auditWorkflows() {
   const ciWorkflow = stripYamlComments(
     await readRepoText(".github/workflows/ci.yml"),
   );
+  const ciPinnedMatrices = findCiPinnedOpencodeCliVersionMatrices(ciWorkflow);
+  if (ciPinnedMatrices.length === 0) {
+    recordFailure(
+      "CI pinned compatibility matrix",
+      ".github/workflows/ci.yml must define opencode_cli_versions default and matrix fallback JSON arrays",
+    );
+  }
+  for (const matrix of ciPinnedMatrices) {
+    recordPinnedMatrix(
+      "CI pinned compatibility matrix",
+      matrix.versions,
+      `${matrix.source} matches the release-readiness matrix`,
+    );
+  }
   assertTextIncludes(
     ciWorkflow,
     "install_args: node cargo:mdbook npm:markdownlint-cli2",
