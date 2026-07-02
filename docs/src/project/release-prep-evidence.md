@@ -157,7 +157,12 @@ Pack summary review checklist:
 
 ## Defaults Recheck Provenance
 
-Defaults recheck provenance: On YYYY-MM-DD, defaults were rechecked against <public `ncode` or Noumena surface> <version/ref>. No private opencode internals were inspected and no real Noumena traffic was sent. Observed defaults matched <provider base URL, OAuth URLs, client ID, scopes, model ID/name/limits>. Differences: <none or concise documented difference>. Pricing remains <unknown or official source>.
+Defaults recheck provenance: Not performed in this chunk. On YYYY-MM-DD,
+defaults must be rechecked against <public `ncode` or Noumena surface>
+<version/ref>. No private opencode internals may be inspected and no real Noumena
+traffic may be sent without explicit approval. Observed defaults should be mapped
+against the source-map rows below. Differences: <none or concise documented
+difference>. Pricing remains <unknown or official source>.
 
 ## Release Notes Draft
 
@@ -439,21 +444,46 @@ request headers, raw real-service responses, or full logs.
 
 ## Defaults Recheck
 
-| Default | Result |
-| ------- | ------ |
-| Public surface inspected | `N/A` |
-| Surface version/date | `N/A` |
-| Real Noumena traffic sent | `No`; approved real-service checks belong in dedicated approval sections, not defaults provenance. |
-| Private opencode internals inspected | `No` |
-| Provider base URL | `N/A` |
-| OAuth authorize URL | `N/A` |
-| OAuth token URL | `N/A` |
-| OAuth client ID | `N/A` |
-| OAuth scopes | `N/A` |
-| Kimi model ID | `N/A` |
-| Kimi display name | `N/A` |
-| Kimi context and output limits | `N/A` |
-| Pricing status | `Unknown pricing` unless official pricing is available. |
+No public defaults recheck was performed for this chunk. The source map below is
+docs-only preparation for a future public/defaults recheck; it records the
+implemented defaults, the current local/mock documentation basis, and the
+remaining public provenance gap. This chunk did not run `ncode`, authenticated
+commands, Noumena traffic, real OAuth/token/model requests, or private opencode
+internals.
+
+| Default | Implemented value | Current local/mock source-map basis | Status |
+| ------- | ----------------- | ------------------------------- | ------ |
+| Public surface inspected | `N/A` | Not performed in this chunk. | `Needs public source` |
+| Surface version/date | `N/A` | Not performed in this chunk. | `Needs public source` |
+| Real Noumena traffic sent | `No` | This chunk is docs-only; approved real-service checks belong in dedicated approval sections, not defaults provenance. | `Confirmed from existing local/mock docs` |
+| Private opencode internals inspected | `No` | This chunk uses repository docs and local/mock evidence only. | `Confirmed from existing local/mock docs` |
+| `ncode` run | `No` | This chunk intentionally did not run `ncode`. | `Confirmed from existing local/mock docs` |
+| Authenticated commands run | `No` | This chunk intentionally did not run authenticated commands. | `Confirmed from existing local/mock docs` |
+| Real OAuth/token/model requests sent | `No` | This chunk intentionally did not send real OAuth, token, refresh, or model requests. | `Confirmed from existing local/mock docs` |
+| Provider ID | `noumena` | Documented in architecture/configuration/release-note draft and covered by local/mock smoke evidence. | `Confirmed from existing local/mock docs` |
+| Provider name | `Noumena` | Documented in architecture defaults. | `Confirmed from existing local/mock docs` |
+| Provider env var | `NOUMENA_API_KEY` | Documented in architecture, authentication, configuration, README, and local/mock env-only smoke evidence. | `Confirmed from existing local/mock docs` |
+| Provider npm adapter | `@ai-sdk/openai-compatible` | Documented in architecture defaults. | `Confirmed from existing local/mock docs` |
+| Default inference base URL / `api` / `options.baseURL` | `https://api.noumena.com/v1` | Documented in architecture defaults and covered by local/mock provider tests. | `Confirmed from existing local/mock docs` |
+| Base URL override env var | `NOUMENA_BASE_URL` | Documented in authentication and README and covered by local/mock provider tests. | `Confirmed from existing local/mock docs` |
+| User-facing model ID | `kimi-2.7-coder` | Documented in architecture, configuration, README, and release-note draft. | `Confirmed from existing local/mock docs` |
+| Model API ID | `/data/models/hf/moonshotai__Kimi-K2.7-Code` | Documented in architecture, README, and release-note draft. | `Needs public source` |
+| Model display name | `Kimi 2.7 Coder` | Documented in architecture and README. | `Needs public source` |
+| Model context limit | `200000` | Documented in architecture, configuration, and README. | `Needs public source` |
+| Model output limit | `256000` | Documented in architecture, configuration, and README. | `Needs public source` |
+| Pricing | Omitted / unknown | Open question and release notes keep pricing unknown until an official public Noumena pricing source exists. | `Unverified` |
+| OAuth authorization URL | `https://code.noumena.com/oauth/authorize` | Documented in authentication defaults for future public confirmation. | `Needs public source` |
+| OAuth token URL | `https://code.noumena.com/oauth/token` | Documented in authentication defaults for future public confirmation. | `Needs public source` |
+| OAuth client ID | `noumena-code` | Documented in authentication defaults and covered by local/mock OAuth tests. | `Needs public source` |
+| OAuth beta header | `oauth-2025-04-20` | Documented in authentication defaults and covered by local/mock OAuth/header tests. | `Needs public source` |
+| OAuth scopes | `org:create_api_key`, `user:profile`, `user:inference`, `user:sessions:ncode`, `user:mcp_servers`, `user:file_upload` | Documented in authentication defaults and covered by local/mock OAuth tests. | `Needs public source` |
+| OAuth override env vars | `NOUMENA_ISSUER_BASE_URL`, `NOUMENA_OAUTH_WEB_BASE_URL`, `NOUMENA_OAUTH_CLIENT_ID` | Documented in authentication and README for tests, staging, and local smoke checks. | `Confirmed from existing local/mock docs` |
+| PKCE method | `S256` | Covered by local/mock OAuth behavior and release-note auth surface. | `Confirmed from existing local/mock docs` |
+| Loopback callback path | `/callback` | Covered by local/mock OAuth callback behavior and redirect allowlist evidence rows. | `Confirmed from existing local/mock docs` |
+| Loopback address behavior | Prefer `127.0.0.1`, fallback to `::1` | Covered by local/mock OAuth behavior and redirect allowlist evidence rows. | `Confirmed from existing local/mock docs` |
+| Redirect URI forms | `http://127.0.0.1:<port>/callback`, `http://[::1]:<port>/callback` | Covered by redirect allowlist evidence rows; real allowlist acceptance is not verified. | `Unverified` |
+| API-key request header behavior | Sends `x-api-key` | Documented in architecture, authentication, README, and covered by local/mock header/model tests. | `Confirmed from existing local/mock docs` |
+| OAuth request header behavior | Sends bearer auth plus `anthropic-beta` | Documented in architecture, README, and covered by local/mock header/OAuth tests. | `Confirmed from existing local/mock docs` |
 
 Use public `ncode` behavior or public Noumena documentation for this recheck.
 Do not inspect private opencode internals.
@@ -496,7 +526,7 @@ as unverified.
 Defaults-recheck PR wording skeleton:
 
 ```markdown
-Defaults recheck provenance: On YYYY-MM-DD, defaults were rechecked against <public surface> <version/ref>. No private opencode internals were inspected and no real Noumena traffic was sent. Observed defaults matched <provider base URL, OAuth URLs, client ID, scopes, model ID/name/limits>. Differences: <none or concise documented difference>. Pricing remains <unknown or official source>.
+Defaults recheck provenance: On YYYY-MM-DD, defaults were rechecked against <public surface> <version/ref>. No private opencode internals were inspected and no real Noumena traffic was sent. Observed defaults were compared against the source-map table. Differences: <none or concise documented difference>. Pricing remains <unknown or official source>.
 ```
 
 When recording `ncode`, include version/build/date and command class, not tokens,
