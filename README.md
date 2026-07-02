@@ -47,9 +47,11 @@ assertions, and tarball install/import coverage on pull requests and `main`
 branch pushes. CI writes no-secrets GitHub Step Summary evidence rows for the
 docs job and each compatibility-matrix job, including release-candidate guardrail
 rows for package version, package name, `private: true`, `engines.opencode`, tag,
-publish route, and publish approval. Workflow actions are pinned to full commit
-SHAs. PR, push, and manual CI runs default to the current proposed pinned
-pre-publish `opencode-ai` matrix. The local
+publish route, publish approval, package-contents evidence routing,
+compatibility decision readiness, OAuth scope decision readiness, and release
+notes readiness. Workflow actions are pinned to full commit SHAs. PR, push, and
+manual CI runs default to the current proposed pinned pre-publish `opencode-ai`
+matrix. The local
 `test:compat:pinned` script runs the same proposed pinned matrix for
 release-prep evidence. The manual CI dispatch accepts an `opencode_cli_versions`
 JSON array for exploratory compatibility smoke runs against additional released

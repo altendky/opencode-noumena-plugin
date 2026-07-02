@@ -81,6 +81,15 @@ jobs:
             echo "| Proposed tag | N/A; no tag selected |"
             echo "| Publish route | N/A; no publishing workflow enabled |"
             echo "| Publish approval reference | N/A |"
+            echo
+            echo "## Evidence Packet Alignment"
+            echo
+            echo "| Field | Value |"
+            echo "| ----- | ----- |"
+            echo "| Package contents evidence | Matrix jobs publish the Package file summary row |"
+            echo "| Compatibility decision | Draft docs-only tested-version set; final approval required |"
+            echo "| OAuth scope decision | Browser OAuth and lazy refresh local/mock-only; hosted relay/manual and paste-code deferred |"
+            echo "| Release notes readiness | Draft present; final wording pending release-prep approval |"
           } >> "$GITHUB_STEP_SUMMARY"
 
   checks:

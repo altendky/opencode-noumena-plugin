@@ -111,7 +111,9 @@ lint, the release-readiness audit, and `mdbook build docs` plus
 compatibility matrix. The docs job and each
 compatibility-matrix job write a no-secrets GitHub Step Summary with
 release-prep evidence rows, including Markdown lint, release-candidate guardrails,
-the release-readiness audit, the per-version mock smoke, tarball install/import,
+evidence-packet alignment rows for package contents, compatibility decision
+readiness, OAuth scope decision readiness, release notes readiness, the
+release-readiness audit, the per-version mock smoke, tarball install/import,
 engine-field, and pack-check results plus a concise package file-summary row. The
 workflow actions are pinned to full commit SHAs, with comments recording the
 resolved source tags, to avoid mutable action references in release evidence. PR,
@@ -147,6 +149,9 @@ Expected evidence:
   commit SHAs.
 - Release-candidate guardrail rows for package version, package name, `private:
   true`, `engines.opencode`, proposed tag, publish route, and publish approval.
+- Documentation Step Summary rows for package-contents evidence routing,
+  compatibility decision readiness, OAuth scope decision readiness, and release
+  notes readiness.
 - Per-version CI job results for each default pinned `opencode-ai` version,
   including mock smoke, tarball install/import, and engine-field probe status.
 - Exact pinned `opencode-ai` versions used for any additional manual-dispatch CI
@@ -184,10 +189,11 @@ that the package version remains `0.0.0`, the package name remains
 skeleton and release-candidate fields, the documentation job installs the pinned
 mise Node tool before npm-based checks, workflow action references stay pinned to
 full commit SHAs in both `uses:` and inline `- uses:` step syntax, CI still
-exposes the release-candidate guardrails, release-readiness audit, and package
-file-summary evidence rows, the `@opencode-ai/plugin` peer range remains
-`>=1.15.13 <2.0.0`, and no workflow contains publish commands, publish tokens,
-OIDC publish permissions, tag triggers, or publish-like workflow filenames.
+exposes the release-candidate guardrails, release-readiness audit,
+evidence-packet alignment rows, and package file-summary evidence rows, the
+`@opencode-ai/plugin` peer range remains `>=1.15.13 <2.0.0`, and no workflow
+contains publish commands, publish tokens, OIDC publish permissions, tag
+triggers, or publish-like workflow filenames.
 
 ## Defaults Recheck Provenance
 

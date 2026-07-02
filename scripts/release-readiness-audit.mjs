@@ -222,6 +222,30 @@ async function auditDocs() {
   );
   assertTextIncludes(
     evidence,
+    "Documentation package-contents route present",
+    "package contents summary evidence field",
+    "release-prep evidence records the docs summary package-contents route row review",
+  );
+  assertTextIncludes(
+    evidence,
+    "Documentation compatibility decision row present",
+    "compatibility summary evidence field",
+    "release-prep evidence records the docs summary compatibility decision row review",
+  );
+  assertTextIncludes(
+    evidence,
+    "Documentation OAuth scope decision row present",
+    "OAuth scope summary evidence field",
+    "release-prep evidence records the docs summary OAuth scope row review",
+  );
+  assertTextIncludes(
+    evidence,
+    "Documentation release-notes readiness row present",
+    "release notes summary evidence field",
+    "release-prep evidence records the docs summary release-notes row review",
+  );
+  assertTextIncludes(
+    evidence,
     "Public `@opencode-ai/plugin` tarball types: `1.0.0` lacks exported `AuthHook` and `Config`",
     "plugin peer evidence",
     "release-prep evidence records public plugin peer-range rationale",
@@ -665,6 +689,36 @@ async function auditWorkflows() {
     'echo "| Publish approval reference | N/A |"',
     "CI publish approval evidence row",
     "docs Step Summary keeps publish approval unresolved",
+  );
+  assertTextIncludes(
+    ciWorkflow,
+    'echo "## Evidence Packet Alignment"',
+    "CI evidence alignment summary heading",
+    "docs Step Summary exposes evidence-packet alignment fields",
+  );
+  assertTextIncludes(
+    ciWorkflow,
+    'echo "| Package contents evidence | Matrix jobs publish the Package file summary row |"',
+    "CI package contents alignment row",
+    "docs Step Summary points package-contents evidence at matrix pack summaries",
+  );
+  assertTextIncludes(
+    ciWorkflow,
+    'echo "| Compatibility decision | Draft docs-only tested-version set; final approval required |"',
+    "CI compatibility alignment row",
+    "docs Step Summary exposes compatibility decision readiness",
+  );
+  assertTextIncludes(
+    ciWorkflow,
+    'echo "| OAuth scope decision | Browser OAuth and lazy refresh local/mock-only; hosted relay/manual and paste-code deferred |"',
+    "CI OAuth scope alignment row",
+    "docs Step Summary exposes OAuth scope decision readiness",
+  );
+  assertTextIncludes(
+    ciWorkflow,
+    'echo "| Release notes readiness | Draft present; final wording pending release-prep approval |"',
+    "CI release notes alignment row",
+    "docs Step Summary exposes release-notes readiness",
   );
 
   recordPass(

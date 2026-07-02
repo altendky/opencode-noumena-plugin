@@ -48,6 +48,10 @@ local artifacts only; link summarized CI runs or Step Summaries instead.
 | Documentation release-audit row present | `Yes` / `No` |
 | Compatibility matrix summaries reviewed | `Yes` / `No` |
 | Package file summary row reviewed | `Yes` / `No` |
+| Documentation package-contents route present | `Yes` / `No` |
+| Documentation compatibility decision row present | `Yes` / `No` |
+| Documentation OAuth scope decision row present | `Yes` / `No` |
+| Documentation release-notes readiness row present | `Yes` / `No` |
 | Manual-dispatch matrix run URL | `<link>` or `N/A` |
 | Manual-dispatch matrix versions | `<exact versions>` or `N/A` |
 
@@ -200,6 +204,10 @@ Release-candidate readiness checklist:
 | Documentation release-audit row present | `N/A` |
 | Compatibility matrix summaries reviewed | `N/A` |
 | Package file summary row reviewed | `N/A` |
+| Documentation package-contents route present | `N/A` |
+| Documentation compatibility decision row present | `N/A` |
+| Documentation OAuth scope decision row present | `N/A` |
+| Documentation release-notes readiness row present | `N/A` |
 | Manual-dispatch matrix run URL | `N/A` |
 | Manual-dispatch matrix versions | `N/A` |
 
@@ -216,16 +224,19 @@ CI evidence should link the GitHub Actions run for the release-prep PR and use
 the workflow's GitHub Step Summaries for docs and per-version matrix results. The
 docs summary should include Markdown lint, mdBook build/test status, and the
 release-candidate guardrail rows for package version, package name, `private:
-true`, `engines.opencode`, proposed tag, publish route, and publish approval. Each
-matrix summary should include the concise package file-summary row emitted by the
-dry-run pack verifier. Manual dispatch evidence is optional and should list exact
-pinned released `opencode-ai` versions if it differs from the default matrix.
-Fill each default matrix row from CI job summaries before using the matrix as
-support evidence. Record whether CI actions are pinned to immutable commit SHAs,
-not mutable major version tags, whether the documentation Step Summary still
-exposes the release-candidate guardrails and release-readiness audit row, and
-whether the matrix Step Summaries still expose the package file-summary row. Do
-not paste raw logs into the evidence packet.
+true`, `engines.opencode`, proposed tag, publish route, and publish approval. It
+should also include evidence-packet alignment rows for package contents,
+compatibility decision readiness, OAuth scope decision readiness, and release
+notes readiness. Each matrix summary should include the concise package
+file-summary row emitted by the dry-run pack verifier. Manual dispatch evidence
+is optional and should list exact pinned released `opencode-ai` versions if it
+differs from the default matrix. Fill each default matrix row from CI job
+summaries before using the matrix as support evidence. Record whether CI actions
+are pinned to immutable commit SHAs, not mutable major version tags, whether the
+documentation Step Summary still exposes the release-candidate guardrails,
+release-readiness audit row, and evidence-packet alignment rows, and whether the
+matrix Step Summaries still expose the package file-summary row. Do not paste raw
+logs into the evidence packet.
 
 ## Local Evidence
 

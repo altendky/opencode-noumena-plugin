@@ -104,6 +104,9 @@ once releases begin.
   and no-secrets summaries.
 - Release-candidate evidence guidance for package version, final npm package
   name, publish route, publish approval, and tag selection before first publish.
+- CI documentation Step Summary rows and release-audit guards for evidence-packet
+  alignment covering package contents, compatibility decision readiness, OAuth
+  scope decision readiness, and release notes readiness.
 
 ### Changed
 
