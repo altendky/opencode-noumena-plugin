@@ -33,6 +33,40 @@ function normalizeWhitespace(value) {
   return value.replace(/\s+/gu, " ").trim();
 }
 
+export function hasMarkdownTableRow(text, cells) {
+  const expectedCells = cells.map((cell) => normalizeWhitespace(cell));
+
+  return text.split("\n").some((line) => {
+    const trimmed = line.trim();
+
+    if (!trimmed.startsWith("|") || !trimmed.endsWith("|")) {
+      return false;
+    }
+
+    const rowCells = trimmed
+      .slice(1, -1)
+      .split("|")
+      .map((cell) => normalizeWhitespace(cell));
+
+    if (rowCells.every((cell) => /^:?-{3,}:?$/u.test(cell))) {
+      return false;
+    }
+
+    let rowIndex = 0;
+    for (const expectedCell of expectedCells) {
+      const matchingIndex = rowCells.indexOf(expectedCell, rowIndex);
+
+      if (matchingIndex === -1) {
+        return false;
+      }
+
+      rowIndex = matchingIndex + 1;
+    }
+
+    return true;
+  });
+}
+
 function formatVersionList(versions) {
   return versions.join(", ");
 }
@@ -70,6 +104,15 @@ function assertTextIncludes(text, needle, name, detail) {
   }
 
   recordFailure(name, `Missing required text: ${needle}`);
+}
+
+function assertMarkdownTableRow(text, cells, name, detail) {
+  if (hasMarkdownTableRow(text, cells)) {
+    recordPass(name, detail);
+    return;
+  }
+
+  recordFailure(name, `Missing required Markdown table row: ${cells.join(" | ")}`);
 }
 
 function parseJsonStringArray(value, source) {

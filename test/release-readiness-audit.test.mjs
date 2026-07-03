@@ -3,6 +3,7 @@ import {
   findForbiddenWorkflowSignals,
   findCiPinnedOpencodeCliVersionMatrices,
   findWorkflowUses,
+  hasMarkdownTableRow,
   hasPinnedOpencodeCliVersionSet,
   isLocalWorkflowUse,
   isPinnedActionUse,
@@ -92,6 +93,123 @@ jobs:
       hasPinnedOpencodeCliVersionSet(
         "The matrix is `1.15.13`, `1.16.2`, `1.17.8`, and `1.17.10`.",
       ),
+    ).toBe(false);
+  });
+
+  it("matches Markdown table rows despite extra whitespace", () => {
+    const markdown = `
+| Check | Status | Notes |
+| --- | --- | --- |
+| Release audit |   Not run   |   Pending local verification   |
+`;
+
+    expect(
+      hasMarkdownTableRow(markdown, [
+        "Release audit",
+        "Not run",
+        "Pending local verification",
+      ]),
+    ).toBe(true);
+  });
+
+  it("does not match Markdown table rows with drifted values", () => {
+    const markdown = `
+| Check | Status | Notes |
+| --- | --- | --- |
+| Release audit | Pass | Pending local verification |
+`;
+
+    expect(
+      hasMarkdownTableRow(markdown, [
+        "Release audit",
+        "Not run",
+        "Pending local verification",
+      ]),
+    ).toBe(false);
+  });
+
+  it("matches defaults-style Markdown rows with additional columns", () => {
+    const markdown = `
+| Setting | Release default | Source | Evidence | Notes |
+| --- | --- | --- | --- | --- |
+| Publish enabled | No | Needs public source | Unverified | Local-only |
+`;
+
+    expect(
+      hasMarkdownTableRow(markdown, [
+        "No",
+        "Needs public source",
+        "Unverified",
+      ]),
+    ).toBe(true);
+  });
+
+  it("does not match defaults-style Markdown rows with changed or missing cells", () => {
+    const changedMarkdown = `
+| Setting | Release default | Source | Evidence | Notes |
+| --- | --- | --- | --- | --- |
+| Publish enabled | Yes | Confirmed | Unverified | Local-only |
+`;
+    const missingMarkdown = `
+| Setting | Release default | Source | Evidence | Notes |
+| --- | --- | --- | --- | --- |
+| Publish enabled | No | Needs public source | Local-only |
+`;
+
+    expect(
+      hasMarkdownTableRow(changedMarkdown, [
+        "No",
+        "Needs public source",
+        "Unverified",
+      ]),
+    ).toBe(false);
+    expect(
+      hasMarkdownTableRow(missingMarkdown, [
+        "No",
+        "Needs public source",
+        "Unverified",
+      ]),
+    ).toBe(false);
+  });
+
+  it("does not match Markdown separator rows", () => {
+    const markdown = `
+| --- | --- |
+`;
+
+    expect(hasMarkdownTableRow(markdown, ["---", "---"])).toBe(false);
+  });
+
+  it("does not match required cells that appear out of order", () => {
+    const markdown = `
+| Check | Status | Notes |
+| --- | --- | --- |
+| Release audit | Pending local verification | Not run |
+`;
+
+    expect(
+      hasMarkdownTableRow(markdown, [
+        "Release audit",
+        "Not run",
+        "Pending local verification",
+      ]),
+    ).toBe(false);
+  });
+
+  it("does not match required cells split across separate rows", () => {
+    const markdown = `
+| Check | Status | Notes |
+| --- | --- | --- |
+| Release audit | Not run | |
+| Notes | Pending local verification | |
+`;
+
+    expect(
+      hasMarkdownTableRow(markdown, [
+        "Release audit",
+        "Not run",
+        "Pending local verification",
+      ]),
     ).toBe(false);
   });
 
