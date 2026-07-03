@@ -34,7 +34,11 @@ function normalizeWhitespace(value) {
 }
 
 export function hasMarkdownTableRow(text, cells) {
-  const expectedCells = cells.map((cell) => normalizeWhitespace(cell));
+  const expectedCells = cells.map((cell) =>
+    typeof cell === "string"
+      ? normalizeWhitespace(cell)
+      : new RegExp(cell.source, cell.flags.replace(/[gy]/gu, "")),
+  );
 
   return text.split("\n").some((line) => {
     const trimmed = line.trim();
@@ -54,7 +58,13 @@ export function hasMarkdownTableRow(text, cells) {
 
     let rowIndex = 0;
     for (const expectedCell of expectedCells) {
-      const matchingIndex = rowCells.indexOf(expectedCell, rowIndex);
+      const matchingIndex = rowCells.findIndex(
+        (cell, index) =>
+          index >= rowIndex &&
+          (typeof expectedCell === "string"
+            ? cell === expectedCell
+            : expectedCell.test(cell)),
+      );
 
       if (matchingIndex === -1) {
         return false;
@@ -112,7 +122,10 @@ function assertMarkdownTableRow(text, cells, name, detail) {
     return;
   }
 
-  recordFailure(name, `Missing required Markdown table row: ${cells.join(" | ")}`);
+  recordFailure(
+    name,
+    `Missing required Markdown table row: ${cells.map(String).join(" | ")}`,
+  );
 }
 
 function parseJsonStringArray(value, source) {
@@ -361,6 +374,29 @@ async function auditDocs() {
     "audit evidence row",
     "release-prep evidence records the local audit command",
   );
+  for (const [cells, name, detail] of [
+    [
+      ["`mise exec -- npm run release:audit`", "`Pass`", /^Local-only audit preserved/u],
+      "local audit snapshot row",
+      "release-prep evidence records the passing local-only release audit snapshot",
+    ],
+    [
+      ["`mise exec -- npm run test:smoke`", "`Pass`", /Local mocks\/current PATH/u],
+      "local smoke snapshot row",
+      "release-prep evidence records the passing local mock smoke snapshot",
+    ],
+    [
+      [
+        "`mise exec -- npm run test:compat:pinned`",
+        "`Deferred / not run`",
+        /may install or download pinned/u,
+      ],
+      "pinned compatibility snapshot row",
+      "release-prep evidence records the intentionally deferred pinned compatibility run",
+    ],
+  ]) {
+    assertMarkdownTableRow(evidence, cells, name, detail);
+  }
   assertTextIncludes(
     evidence,
     "Pack summary review checklist",
@@ -452,6 +488,63 @@ async function auditDocs() {
     "defaults recheck real-service separation",
     "release-prep evidence separates real-service checks from defaults provenance",
   );
+  for (const [cells, name, detail] of [
+    [
+      ["Public surface inspected", "`N/A`"],
+      "browser opening public surface row",
+      "release-prep evidence keeps browser-opening public surface unresolved",
+    ],
+    [
+      [
+        "User-visible authorization URL output",
+        "Mock smoke proves local-only user-visible authorization URL behavior against the mock OAuth issuer; no real Noumena authorization endpoint is contacted.",
+      ],
+      "browser opening auth URL row",
+      "release-prep evidence limits authorization URL evidence to local mock smoke",
+    ],
+    [
+      [
+        "Local callback behavior",
+        "Mock smoke proves local-only OAuth callback completion against the mock OAuth issuer.",
+      ],
+      "browser opening callback row",
+      "release-prep evidence limits callback evidence to local mock smoke",
+    ],
+    [
+      [
+        "Mock-only opener assertion",
+        "`N/A`: not available, added, or intentionally skipped",
+      ],
+      "browser opening opener assertion row",
+      "release-prep evidence keeps mock-only opener assertion unresolved",
+    ],
+    [
+      [
+        "Real OS browser launch",
+        "`Not run`; current smoke coverage does not prove that opencode launched an OS browser.",
+      ],
+      "browser opening real OS row",
+      "release-prep evidence does not claim real OS browser launch",
+    ],
+    [
+      [
+        "Real Noumena authorization endpoint",
+        "`Not run`; do not launch or request a real Noumena authorization URL without explicit real-service approval.",
+      ],
+      "browser opening real Noumena row",
+      "release-prep evidence blocks real Noumena authorization endpoint checks",
+    ],
+    [
+      [
+        "Release-note wording",
+        "`Actual browser opening is delegated to opencode's public OAuth flow.`",
+      ],
+      "browser opening release-note row",
+      "release-prep evidence preserves browser-opening release-note wording",
+    ],
+  ]) {
+    assertMarkdownTableRow(evidence, cells, name, detail);
+  }
   assertTextIncludes(
     release,
     "Prepare the recheck as a source map, not as a live-service test.",

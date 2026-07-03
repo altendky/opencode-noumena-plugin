@@ -213,6 +213,40 @@ jobs:
     ).toBe(false);
   });
 
+  it("matches command rows with backticks, semicolons, and long notes", () => {
+    const markdown = `
+| Command | Result | Notes |
+| ------- | ------ | ----- |
+| \`mise exec -- npm run release:audit\` | \`Pass\` | Local-only audit preserved \`private: true\`; absent \`engines.opencode\`; disabled publishing; and a long release-readiness note with additional context. |
+`;
+
+    expect(
+      hasMarkdownTableRow(markdown, [
+        "`mise exec -- npm run release:audit`",
+        "`Pass`",
+        /^Local-only audit preserved .*disabled publishing/u,
+      ]),
+    ).toBe(true);
+  });
+
+  it("matches regex cells with stateful flags consistently", () => {
+    const markdown = `
+| Check | Status |
+| --- | --- |
+| Release audit | Pass |
+| Compatibility smoke | Pass |
+`;
+    const statefulStatus = /^Pass$/gu;
+
+    expect(hasMarkdownTableRow(markdown, ["Release audit", statefulStatus])).toBe(
+      true,
+    );
+    expect(hasMarkdownTableRow(markdown, ["Compatibility smoke", statefulStatus])).toBe(
+      true,
+    );
+    expect(statefulStatus.lastIndex).toBe(0);
+  });
+
   it("finds workflow action uses and distinguishes full-SHA pins from mutable refs", () => {
     const workflow = `
 name: CI
