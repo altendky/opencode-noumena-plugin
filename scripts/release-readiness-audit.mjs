@@ -490,6 +490,105 @@ async function auditDocs() {
   );
   for (const [cells, name, detail] of [
     [
+      [
+        "Public surface inspected",
+        "`N/A`",
+        "Not performed in this chunk.",
+        "`Needs public source`",
+      ],
+      "defaults source-map public surface row",
+      "release-prep evidence keeps public defaults source inspection unresolved",
+    ],
+    [
+      [
+        "Real Noumena traffic sent",
+        "`No`",
+        /docs-only.*real-service checks belong in dedicated approval sections/u,
+        "`Confirmed from existing local/mock docs`",
+      ],
+      "defaults source-map real traffic row",
+      "release-prep evidence records that defaults provenance sent no real Noumena traffic",
+    ],
+    [
+      [
+        "Private opencode internals inspected",
+        "`No`",
+        /repository docs and local\/mock evidence only/u,
+        "`Confirmed from existing local/mock docs`",
+      ],
+      "defaults source-map private internals row",
+      "release-prep evidence records that defaults provenance used no private opencode internals",
+    ],
+    [
+      [
+        "`ncode` run",
+        "`No`",
+        /intentionally did not run `ncode`/u,
+        "`Confirmed from existing local/mock docs`",
+      ],
+      "defaults source-map ncode row",
+      "release-prep evidence records that defaults provenance did not run ncode",
+    ],
+    [
+      [
+        "Model API ID",
+        "`/data/models/hf/moonshotai__Kimi-K2.7-Code`",
+        "`Needs public source`",
+      ],
+      "defaults source-map model API ID row",
+      "release-prep evidence keeps the model API ID on public-source status",
+    ],
+    [
+      [
+        "Pricing",
+        "Omitted / unknown",
+        /official public Noumena pricing source/u,
+        "`Unverified`",
+      ],
+      "defaults source-map pricing row",
+      "release-prep evidence keeps pricing unverified until an official public source exists",
+    ],
+    [
+      [
+        "OAuth authorization URL",
+        "`https://code.noumena.com/oauth/authorize`",
+        "`Needs public source`",
+      ],
+      "defaults source-map OAuth authorization URL row",
+      "release-prep evidence keeps the OAuth authorization URL on public-source status",
+    ],
+    [
+      [
+        "OAuth scopes",
+        "`org:create_api_key`, `user:profile`, `user:inference`, `user:sessions:ncode`, `user:mcp_servers`, `user:file_upload`",
+        "`Needs public source`",
+      ],
+      "defaults source-map OAuth scopes row",
+      "release-prep evidence keeps OAuth scopes on public-source status",
+    ],
+    [
+      [
+        "Redirect URI forms",
+        "`http://127.0.0.1:<port>/callback`, `http://[::1]:<port>/callback`",
+        "`Unverified`",
+      ],
+      "defaults source-map redirect URI forms row",
+      "release-prep evidence keeps redirect URI forms unverified",
+    ],
+    [
+      [
+        "API-key request header behavior",
+        "Sends `x-api-key`",
+        "`Confirmed from existing local/mock docs`",
+      ],
+      "defaults source-map API key header row",
+      "release-prep evidence records API key header behavior as local/mock confirmed",
+    ],
+  ]) {
+    assertMarkdownTableRow(evidence, cells, name, detail);
+  }
+  for (const [cells, name, detail] of [
+    [
       ["Public surface inspected", "`N/A`"],
       "browser opening public surface row",
       "release-prep evidence keeps browser-opening public surface unresolved",

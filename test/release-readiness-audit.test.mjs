@@ -172,6 +172,48 @@ jobs:
     ).toBe(false);
   });
 
+  it("matches defaults source-map rows with extra columns", () => {
+    const markdown = `
+| Default | Implemented value | Current local/mock source-map basis | Status | Owner |
+| ------- | ----------------- | ------------------------------- | ------ | ----- |
+| Public surface inspected | \`N/A\` | Not performed in this chunk. | \`Needs public source\` | release |
+| Real Noumena traffic sent | \`No\` | This chunk is docs-only; approved real-service checks belong in dedicated approval sections, not defaults provenance. | \`Confirmed from existing local/mock docs\` | release |
+`;
+
+    expect(
+      hasMarkdownTableRow(markdown, [
+        "Public surface inspected",
+        "`N/A`",
+        "Not performed in this chunk.",
+        "`Needs public source`",
+      ]),
+    ).toBe(true);
+    expect(
+      hasMarkdownTableRow(markdown, [
+        "Real Noumena traffic sent",
+        "`No`",
+        /docs-only.*real-service checks belong in dedicated approval sections/u,
+        "`Confirmed from existing local/mock docs`",
+      ]),
+    ).toBe(true);
+  });
+
+  it("does not match defaults source-map rows when public-source status drifts", () => {
+    const markdown = `
+| Default | Implemented value | Current local/mock source-map basis | Status | Owner |
+| ------- | ----------------- | ------------------------------- | ------ | ----- |
+| Model API ID | \`/data/models/hf/moonshotai__Kimi-K2.7-Code\` | Documented in architecture, README, and release-note draft. | \`Confirmed from existing local/mock docs\` | release |
+`;
+
+    expect(
+      hasMarkdownTableRow(markdown, [
+        "Model API ID",
+        "`/data/models/hf/moonshotai__Kimi-K2.7-Code`",
+        "`Needs public source`",
+      ]),
+    ).toBe(false);
+  });
+
   it("does not match Markdown separator rows", () => {
     const markdown = `
 | --- | --- |
