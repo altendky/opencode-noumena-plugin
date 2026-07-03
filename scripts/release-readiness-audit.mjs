@@ -283,12 +283,14 @@ async function auditPackageMetadata() {
 }
 
 async function auditDocs() {
-  const [readme, release, evidence, contributing] = await Promise.all([
-    readRepoText("README.md"),
-    readRepoText("docs/src/project/release.md"),
-    readRepoText("docs/src/project/release-prep-evidence.md"),
-    readRepoText("CONTRIBUTING.md"),
-  ]);
+  const [readme, release, evidence, openQuestions, contributing] =
+    await Promise.all([
+      readRepoText("README.md"),
+      readRepoText("docs/src/project/release.md"),
+      readRepoText("docs/src/project/release-prep-evidence.md"),
+      readRepoText("docs/src/project/open-questions.md"),
+      readRepoText("CONTRIBUTING.md"),
+    ]);
 
   assertTextIncludes(
     readme,
@@ -362,6 +364,100 @@ async function auditDocs() {
     "release candidate checklist",
     "release-prep evidence includes release-candidate guardrails",
   );
+  for (const [cells, name, detail] of [
+    [
+      [
+        "Do implemented defaults still match public `ncode` or Noumena behavior?",
+        /Open\. Recheck public surfaces only; do not inspect private opencode internals or send real Noumena traffic/u,
+        /Defaults recheck provenance/u,
+      ],
+      "open questions defaults recheck row",
+      "open questions keep defaults recheck open, public-surface-only, and local-only",
+    ],
+    [
+      [
+        "What compatibility support shape and exact `opencode-ai` versions should the first release claim?",
+        /Open\. Current draft is a docs-only exact tested-version set/u,
+        /Compatibility decision/u,
+      ],
+      "open questions compatibility support row",
+      "open questions keep compatibility support shape open with the draft tested-version set",
+    ],
+    [
+      [
+        "Should `engines.opencode` be added?",
+        "Open. Keep it absent until the release-prep decision intentionally chooses a range and advisory/enforced semantics.",
+        /Release gates/u,
+      ],
+      "open questions engines.opencode row",
+      "open questions keep engines.opencode open and absent until an intentional decision",
+    ],
+    [
+      [
+        "Are the package version, tag, and publish route approved?",
+        /Open\. `package\.json` remains `0\.0\.0`, no tag is selected, no publishing workflow is enabled, and `private: true` remains present/u,
+        /Release candidate evidence/u,
+      ],
+      "open questions publish approval row",
+      "open questions keep package version, tag, publish route, and private guard unresolved",
+    ],
+    [
+      [
+        "Does Noumena accept explicit loopback IP redirect URIs such as `http://127.0.0.1:<port>/callback` and `http://[::1]:<port>/callback`?",
+        /Not run\. Requires explicit real-service approval/u,
+        /Redirect allowlist evidence/u,
+      ],
+      "open questions redirect allowlist row",
+      "open questions keep real redirect allowlist checks approval-only and not run",
+    ],
+    [
+      [
+        "Has the real Noumena token endpoint been verified for stored OAuth refresh?",
+        "Not run. Requires explicit real-service approval. Current coverage is local/mock-only.",
+        /OAuth release-scope decision prep/u,
+      ],
+      "open questions real token endpoint row",
+      "open questions keep real token endpoint verification approval-only and not run",
+    ],
+    [
+      [
+        "Has actual browser opening been verified outside mock OAuth completion?",
+        /Partially resolved for local\/mock evidence only.*delegated to opencode.*Do not inspect private internals\./u,
+        /Browser opening evidence/u,
+      ],
+      "open questions browser opening row",
+      "open questions keep actual browser opening local/mock partial and delegated",
+    ],
+    [
+      [
+        "Is the hosted relay/manual OAuth API usable from an external opencode plugin?",
+        "Deferred unless public contracts are confirmed before publish. Do not infer private relay behavior.",
+        /First-release OAuth scope/u,
+      ],
+      "open questions hosted relay row",
+      "open questions keep hosted relay/manual OAuth deferred",
+    ],
+    [
+      [
+        "Can paste-code login ship through a public opencode auth UI contract?",
+        "Deferred unless a public contract is confirmed before publish.",
+        /First-release OAuth scope/u,
+      ],
+      "open questions paste-code login row",
+      "open questions keep paste-code login deferred",
+    ],
+    [
+      [
+        "Is the broad `@opencode-ai/plugin >=1.0.0` peer dependency intentional?",
+        /Resolved for current metadata by narrowing the range to `>=1\.15\.13 <2\.0\.0`/u,
+        /Peer dependency decision/u,
+      ],
+      "open questions plugin peer dependency row",
+      "open questions keep the plugin peer dependency resolved to >=1.15.13 <2.0.0",
+    ],
+  ]) {
+    assertMarkdownTableRow(openQuestions, cells, name, detail);
+  }
   assertTextIncludes(
     evidence,
     "No-Secrets Review",
