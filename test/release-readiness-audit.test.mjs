@@ -214,6 +214,59 @@ jobs:
     ).toBe(false);
   });
 
+  it("matches compatibility decision rows with exact tested-version wording", () => {
+    const markdown = `
+| Question | Release answer |
+| -------- | -------------- |
+| Supported or tested versions | Draft candidate: \`opencode-ai\` \`1.15.13\`, \`1.16.2\`, \`1.17.8\`, and \`1.17.9\`; not a minimum supported version |
+| Release-notes compatibility wording | Draft: \`This release is tested with opencode-ai 1.15.13, 1.16.2, 1.17.8, and 1.17.9. Compatibility is documented for those versions and is not enforced by package metadata; engines.opencode is absent unless a later explicit release-prep decision adds an intentional range.\` |
+`;
+
+    expect(
+      hasMarkdownTableRow(markdown, [
+        "Supported or tested versions",
+        "Draft candidate: `opencode-ai` `1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9`; not a minimum supported version",
+      ]),
+    ).toBe(true);
+    expect(
+      hasMarkdownTableRow(markdown, [
+        "Release-notes compatibility wording",
+        "Draft: `This release is tested with opencode-ai 1.15.13, 1.16.2, 1.17.8, and 1.17.9. Compatibility is documented for those versions and is not enforced by package metadata; engines.opencode is absent unless a later explicit release-prep decision adds an intentional range.`",
+      ]),
+    ).toBe(true);
+  });
+
+  it("does not match compatibility wording split across another row", () => {
+    const markdown = `
+| Question | Release answer |
+| -------- | -------------- |
+| Supported or tested versions | \`N/A\` |
+| Release-notes compatibility wording | Draft candidate: \`opencode-ai\` \`1.15.13\`, \`1.16.2\`, \`1.17.8\`, and \`1.17.9\`; not a minimum supported version |
+`;
+
+    expect(
+      hasMarkdownTableRow(markdown, [
+        "Supported or tested versions",
+        "Draft candidate: `opencode-ai` `1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9`; not a minimum supported version",
+      ]),
+    ).toBe(false);
+  });
+
+  it("does not match a compatibility engines row drifted to a range", () => {
+    const markdown = `
+| Question | Release answer |
+| -------- | -------------- |
+| \`engines.opencode\` | \`>=1.15.13 <2.0.0\` |
+`;
+
+    expect(
+      hasMarkdownTableRow(markdown, [
+        "`engines.opencode`",
+        "`Absent`; add only if a later explicit release-prep decision chooses an intentional range",
+      ]),
+    ).toBe(false);
+  });
+
   it("does not match Markdown separator rows", () => {
     const markdown = `
 | --- | --- |

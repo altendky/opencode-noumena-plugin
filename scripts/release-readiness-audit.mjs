@@ -448,6 +448,74 @@ async function auditDocs() {
     "plugin peer evidence",
     "release-prep evidence records public plugin peer-range rationale",
   );
+  for (const [cells, name, detail] of [
+    [
+      [
+        "Minimum supported opencode version",
+        "`N/A` for the current tested-version-set draft; `Undecided` if an open-ended range is chosen",
+      ],
+      "compatibility minimum version row",
+      "release-prep evidence keeps the minimum opencode version unresolved for the tested-version-set draft",
+    ],
+    [
+      [
+        "Support shape",
+        "Draft: docs-only exact tested-version set; final approval still required",
+      ],
+      "compatibility support shape row",
+      "release-prep evidence keeps the support shape in draft exact-tested-version-set form",
+    ],
+    [
+      [
+        "Supported or tested versions",
+        "Draft candidate: `opencode-ai` `1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9`; not a minimum supported version",
+      ],
+      "compatibility tested versions row",
+      "release-prep evidence keeps the exact tested opencode-ai version set row-bound",
+    ],
+    [
+      [
+        "`engines.opencode`",
+        "`Absent`; add only if a later explicit release-prep decision chooses an intentional range",
+      ],
+      "compatibility engines row",
+      "release-prep evidence keeps engines.opencode absent unless an explicit range decision is recorded",
+    ],
+    [
+      [
+        "Release-notes compatibility wording",
+        "Draft: `This release is tested with opencode-ai 1.15.13, 1.16.2, 1.17.8, and 1.17.9. Compatibility is documented for those versions and is not enforced by package metadata; engines.opencode is absent unless a later explicit release-prep decision adds an intentional range.`",
+      ],
+      "compatibility release-notes wording row",
+      "release-prep evidence keeps the draft compatibility release-notes sentence unchanged",
+    ],
+    [
+      [
+        "Exact support wording chosen",
+        "Pending release-prep CI evidence and approval; no final support wording chosen yet",
+      ],
+      "compatibility exact support wording row",
+      "release-prep evidence keeps final support wording pending approval",
+    ],
+    [
+      [
+        "`@opencode-ai/plugin` peer dependency",
+        "Narrowed in package metadata to `>=1.15.13 <2.0.0`",
+      ],
+      "compatibility plugin peer row",
+      "release-prep evidence keeps the narrowed public plugin peer dependency row",
+    ],
+    [
+      [
+        "Peer dependency evidence basis",
+        "Public `@opencode-ai/plugin` tarball types: `1.0.0` lacks exported `AuthHook` and `Config`; `1.15.13`, `1.16.2`, `1.17.8`, and `1.17.9` expose the public auth/config surface used here",
+      ],
+      "compatibility plugin peer evidence row",
+      "release-prep evidence keeps the public tarball type-surface basis for the peer range",
+    ],
+  ]) {
+    assertMarkdownTableRow(evidence, cells, name, detail);
+  }
   if (hasPinnedOpencodeCliVersionSet(readme)) {
     recordPass(
       "README pinned compatibility matrix",
